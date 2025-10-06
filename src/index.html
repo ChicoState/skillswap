@@ -1,172 +1,146 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Skillswap</title>
-    <!-- Tailwind via CDN for quick static styling; no build step required -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body class="min-h-screen bg-white">
-    <!-- Header -->
-    <header class="sticky top-0 bg-white/80 backdrop-blur z-10 border-b">
-      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-        <a href="#" class="text-xl font-semibold tracking-tight">Skillswap</a>
-        <nav class="hidden md:flex items-center gap-6 text-sm">
-          <a class="hover:underline" href="#skills">Skills</a>
-          <a class="hover:underline" href="#contact">Contact</a>
-        </nav>
-        <a href="#contact" class="inline-flex items-center rounded-full px-4 py-2 border border-gray-300 hover:bg-gray-50 text-sm">Get in touch</a>
-      </div>
-    </header>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Skill Swap</title>
+<style>
+  :root{
+    --radius: 16px;
+    --border: 2px solid #222;
+    --pad: 14px;
+    --fg: #111;
+    --bg: #fafafa;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font:16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    color:var(--fg); background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; gap:18px; padding:28px 16px 40px;
+  }
+  h1{margin:0 0 6px; font-weight:800; letter-spacing:.5px}
 
-    <main>
-      <!-- Hero -->
-      <section class="max-w-6xl mx-auto px-4 py-16 text-center">
-        <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-4">Skillswap</h1>
-        <p class="text-gray-600 max-w-2xl mx-auto">Find people to trade skills with. Learn faster together.</p>
-      </section>
+  .searchbar{
+    width:min(1100px, 95vw);
+    display:flex; gap:10px; align-items:center;
+    border:var(--border); border-radius:999px; padding:10px 14px;
+    background:#fff;
+  }
+  .searchbar input{
+    border:none; outline:none; flex:1 1 auto; font-size:18px; padding:6px 4px;
+  }
 
-      <!-- Expanded Skills Section -->
-      <section id="skills" class="max-w-6xl mx-auto px-4 pb-20">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-2xl font-semibold">Popular skill categories</h2>
-          <div class="hidden sm:flex items-center gap-2 text-sm">
-            <input class="border rounded-lg px-3 py-2 w-56" placeholder="Search a skill…" />
-            <button id="searchBtn" class="inline-flex items-center rounded-lg px-3 py-2 border border-gray-300 hover:bg-gray-50">Search</button>
-          </div>
-        </div>
+  .posts{
+    width:min(1100px, 95vw);
+    display:grid; grid-template-columns: repeat(3, 1fr);
+    gap:18px;
+  }
+  .post-card{
+    text-align:left;
+    width:100%;
+    background:#fff; border:var(--border); border-radius:var(--radius);
+    padding:var(--pad);
+    cursor:pointer;
+    transition:transform .06s ease, box-shadow .12s ease;
+  }
+  .post-card:focus-visible{outline:3px solid #9fd0ff; outline-offset:2px}
+  .post-card:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
+  .post-title{font-weight:700; margin:2px 0 8px}
+  .post-line{color:#222; margin:0 0 6px}
+  .post-desc{color:#333; margin:10px 0 0}
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <!-- Category Card -->
-          <article class="card shadow-soft">
-            <h3 class="font-semibold mb-1">Web Development</h3>
-            <p class="text-sm text-gray-600 mb-3">HTML, CSS, JS, React, and more.</p>
-            <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-              <li>Offer: Build a landing page</li>
-              <li>Want: UI/UX review session</li>
-              <li>Meet: Remote or local</li>
-            </ul>
-            <div class="mt-4 flex gap-2 flex-wrap">
-              <span class="px-2 py-1 text-xs border rounded-full">HTML</span>
-              <span class="px-2 py-1 text-xs border rounded-full">React</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Tailwind</span>
-            </div>
-          </article>
+  .post-card.is-removed{
+    filter:grayscale(1);
+    opacity:.35;
+    pointer-events:none;
+    box-shadow:none;
+  }
 
-          <article class="card shadow-soft">
-            <h3 class="font-semibold mb-1">Data & Analytics</h3>
-            <p class="text-sm text-gray-600 mb-3">SQL, Python, dashboards, reports.</p>
-            <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-              <li>Offer: Clean & visualize data</li>
-              <li>Want: Help with statistics</li>
-              <li>Meet: Zoom or meetups</li>
-            </ul>
-            <div class="mt-4 flex gap-2 flex-wrap">
-              <span class="px-2 py-1 text-xs border rounded-full">Python</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Pandas</span>
-              <span class="px-2 py-1 text-xs border rounded-full">SQL</span>
-            </div>
-          </article>
+  .contact-row{
+    width:min(1100px, 95vw);
+    display:grid; grid-template-columns: 70px 1fr 70px; gap:16px; align-items:center;
+  }
+  .nav-btn{
+    height:64px; border:var(--border); border-radius:999px; background:#fff; cursor:pointer;
+    font-size:28px; line-height:1; display:flex; align-items:center; justify-content:center;
+  }
+  .contact{
+    background:#fff; border:var(--border); border-radius:var(--radius);
+    display:flex; flex-direction:column;
+  }
+  .contact-header{
+    font-weight:700; padding:10px 14px; border-bottom:1px dashed #aaa; background:#f6f6f6;
+  }
+  .contact textarea{
+    border:0; resize:none; min-height:80px; padding:12px 14px; font:inherit; outline:none;
+    background:#fafafa;
+  }
+</style>
+</head>
+<body>
 
-          <article class="card shadow-soft">
-            <h3 class="font-semibold mb-1">Design & Creative</h3>
-            <p class="text-sm text-gray-600 mb-3">Figma, prototyping, assets.</p>
-            <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-              <li>Offer: Component library setup</li>
-              <li>Want: Motion/animation tips</li>
-              <li>Meet: Coffee chat or remote</li>
-            </ul>
-            <div class="mt-4 flex gap-2 flex-wrap">
-              <span class="px-2 py-1 text-xs border rounded-full">Figma</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Illustration</span>
-              <span class="px-2 py-1 text-xs border rounded-full">A11y</span>
-            </div>
-          </article>
+<h1>Skill Swap</h1>
 
-          <article class="card shadow-soft">
-            <h3 class="font-semibold mb-1">Mobile Apps</h3>
-            <p class="text-sm text-gray-600 mb-3">Flutter, Kotlin, iOS.</p>
-            <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-              <li>Offer: Build a basic app shell</li>
-              <li>Want: Code review & patterns</li>
-              <li>Meet: Online pairing</li>
-            </ul>
-            <div class="mt-4 flex gap-2 flex-wrap">
-              <span class="px-2 py-1 text-xs border rounded-full">Flutter</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Dart</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Android</span>
-            </div>
-          </article>
+<label class="searchbar" aria-label="Search posts">
+  <span style="font-weight:800; margin-right:6px;">🔍︎</span>
+  <input id="search" type="search" placeholder="" />
+</label>
 
-          <article class="card shadow-soft">
-            <h3 class="font-semibold mb-1">Cybersecurity</h3>
-            <p class="text-sm text-gray-600 mb-3">Networking, labs, tools.</p>
-            <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-              <li>Offer: Basic hardening checklist</li>
-              <li>Want: Hands-on lab partner</li>
-              <li>Meet: Virtual lab time</li>
-            </ul>
-            <div class="mt-4 flex gap-2 flex-wrap">
-              <span class="px-2 py-1 text-xs border rounded-full">Wireshark</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Nmap</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Linux</span>
-            </div>
-          </article>
+<section class="posts" id="posts">
+  <button class="post-card" id="post1" data-contact="Email: user1@example.com | Phone: 555-1234">
+    <div class="post-title">post 1 title</div>
+    <p class="post-line">post 1 poster name</p>
+    <p class="post-line">post 1 desired and offered</p>
+    <p class="post-desc">post 1 location</p>
+  </button>
+  <button class="post-card" id="post2" data-contact="Discord: user2#2345 | Email: user2@example.com">
+    <div class="post-title">post 2 title</div>
+    <p class="post-line">post 2 poster name</p>
+    <p class="post-line">post 2 desired and offered</p>
+    <p class="post-desc">post 2 location</p>
+  </button>
+  <button class="post-card" id="post3" data-contact="Instagram: @user3 | Email: user3@example.com">
+    <div class="post-title">post 3 title</div>
+    <p class="post-line">post 3 poster name</p>
+    <p class="post-line">post 3 desired and offered</p>
+    <p class="post-desc">post 3 location</p>
+  </button>
+</section>
 
-          <article class="card shadow-soft">
-            <h3 class="font-semibold mb-1">Business & PM</h3>
-            <p class="text-sm text-gray-600 mb-3">Roadmaps, docs, pitches.</p>
-            <ul class="text-sm text-gray-700 list-disc pl-5 space-y-1">
-              <li>Offer: Draft a project plan</li>
-              <li>Want: Public speaking practice</li>
-              <li>Meet: Campus meet or online</li>
-            </ul>
-            <div class="mt-4 flex gap-2 flex-wrap">
-              <span class="px-2 py-1 text-xs border rounded-full">Agile</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Docs</span>
-              <span class="px-2 py-1 text-xs border rounded-full">Pitch</span>
-            </div>
-          </article>
-        </div>
+<section class="contact-row" aria-label="Contact and navigation">
+  <button class="nav-btn" id="prev" aria-label="Previous">⟵</button>
+  <div class="contact">
+    <div class="contact-header">Contact Info</div>
+    <textarea id="contactBox" readonly placeholder="Click a post to see contact info"></textarea>
+  </div>
+  <button class="nav-btn" id="next" aria-label="Next">⟶</button>
+</section>
 
-        <!-- Callout -->
-        <div class="mt-10 card shadow-soft">
-          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div>
-              <h3 class="font-semibold mb-1">Have a skill to trade?</h3>
-              <p class="text-sm text-gray-600">Post what you can teach and what you want to learn. Start a swap in minutes.</p>
-            </div>
-            <a href="#contact" class="inline-flex items-center rounded-lg px-4 py-2 border border-gray-300 hover:bg-gray-50">Start a swap</a>
-          </div>
-        </div>
-      </section>
+<script>
+  const contactBox = document.getElementById('contactBox');
+  let currentlyDisabled = null;
 
-      <!-- Contact -->
-      <section id="contact" class="max-w-4xl mx-auto px-4 pb-20">
-        <div class="card shadow-soft">
-          <h2 class="text-xl font-semibold mb-4">Contact</h2>
-          <form class="grid sm:grid-cols-2 gap-4">
-            <input class="border rounded-lg px-3 py-2" placeholder="Name" />
-            <input class="border rounded-lg px-3 py-2" placeholder="Email" type="email" />
-            <textarea class="border rounded-lg px-3 py-2 sm:col-span-2" rows="4" placeholder="What do you want to learn/offer?"></textarea>
-            <button class="sm:col-span-2 inline-flex items-center justify-center rounded-lg px-4 py-2 border border-gray-300 hover:bg-gray-50">Send</button>
-          </form>
-        </div>
-      </section>
-    </main>
+  document.querySelectorAll('.post-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (currentlyDisabled && currentlyDisabled !== btn) {
+        currentlyDisabled.classList.remove('is-removed');
+        currentlyDisabled.disabled = false;
+      }
+      btn.classList.add('is-removed');
+      btn.disabled = true;
+      currentlyDisabled = btn;
 
-    <footer class="border-t">
-      <div class="max-w-6xl mx-auto px-4 py-8 text-sm text-gray-600">
-        © <span id="year"></span> Skillswap — Learn together.
-      </div>
-    </footer>
+      contactBox.value = btn.dataset.contact || '';
+    });
+  });
 
-    <script>
-      document.getElementById('year').textContent = new Date().getFullYear();
-    </script>
-    <script type="text/javascript" src="script/demo.js"></script>
-  </body>
+  document.getElementById('search').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.post-card').forEach(card => {
+      const text = card.innerText.toLowerCase();
+      card.style.display = text.includes(q) ? '' : 'none';
+    });
+  });
+</script>
+</body>
 </html>
