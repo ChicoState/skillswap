@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 name: static
 
 on:
@@ -22,11 +23,26 @@ env:
 jobs:
   # 1) Lint + Unit tests (fast feedback)
   test:
+=======
+name: Simple CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build:
+>>>>>>> cifile
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@v4
 
+<<<<<<< HEAD
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -124,3 +140,17 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: ghcr.io/${{ github.repository_owner }}/skillswap:latest
+=======
+      - name: Set up Node.js (optional for web projects)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Display current directory and files
+        run: |
+          pwd
+          ls -la
+
+      - name: Run a simple test command
+        run: echo "✅ Workflow ran successfully!"
+>>>>>>> cifile
