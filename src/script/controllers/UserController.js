@@ -1,6 +1,6 @@
 /* FILE HEADER
- * AUTHOR: Dylan Dorey | CREATED: 10/05/2025
- * UPDATED: 10/05/2025 | BY: Dylan Dorey | COMMENTS: Created Script
+ * AUTHOR: Ethan Harris | CREATED: 10/05/2025
+ * UPDATED: 10/05/2025 | BY: Ethan Harris | COMMENTS: Created Script
  * FILE DESCRIPTION: A controller class for the user, so a user with a unique name can be made.
  */
 
