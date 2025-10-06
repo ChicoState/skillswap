@@ -26,4 +26,7 @@ app.post("/notes", async (req, res) => {
   res.status(201).json(note);
 });
 
-app.listen(3000, () => console.log("Server → http://localhost:3000"));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server → listening on port ${PORT}`);
+});
