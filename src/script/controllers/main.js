@@ -18,6 +18,8 @@ const skillSwappedDisplay = document.getElementById("skillSwappedDisplay");
 const postList = document.getElementById("postList");
 const createUserBtn = document.getElementById("createUserBtn");
 const createPostBtn = document.getElementById("createPostBtn");
+const nextBtn = document.getElementById("nextBtn");
+const previoustBtn = document.getElementById("previousBtn");
 
 //create user button
 createUserBtn.addEventListener("click", function ()
@@ -44,6 +46,20 @@ createPostBtn.addEventListener("click", function ()
     RenderPosts();
 });
 
+//next button
+nextBtn.addEventListener("click", function ()
+{
+    _postController.GetNextPosts();
+    RenderPosts();
+});
+
+//previous button
+previousBtn.addEventListener("click", function ()
+{
+    _postController.GetPreviousPosts();
+    RenderPosts();
+});
+
 //Renders random posts from the post controller
 function RenderPosts()
 {
@@ -55,7 +71,11 @@ function RenderPosts()
         //add a new element for each post and edit its HTML to list the current post's summary
         const div = document.createElement("div");
         div.classList.add("post");
-        div.innerHTML = `<p>${post.GetPostSummary()}</p>`;
+
+        div.innerHTML = `<h1>${post.GetPostTitle()}</h1>`;
+        div.innerHTML = `<h2>${post.GetPostAuthor()}</h2>`;
+        div.innerHTML = `<h3>${post.GetDesiredAndOffered()}</h3>`;
+        div.innerHTML = `<p>${post.GetMeetupLocation()}</p>`;
         postList.appendChild(div);
 
         //swap skill button on the post
@@ -66,6 +86,7 @@ function RenderPosts()
             {
                 post.swapped = !post.swapped;
                 skillSwappedDisplay.textContent = "Skill swapped successfully!"
+                posts.RemovePost(posts.indexOf(post));
                 RenderPosts();
             }
             else //otherwise display skill already swapped and update rendered posts

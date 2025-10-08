@@ -19,7 +19,9 @@ export class PostController
             new Post("Ethan", "Yolo Hall", "YML file setup", "Softmax Probability help", "Wednesday mornings", "NA"),
             new Post("Erik", "BMU", "Git flow", "Setting up a figma website", "Monday-Wednesday mornings", "NA"),
             new Post("Dylan", "Langdon Engineering Center", "C++ tutoring", "Database setup for a website", "Tuesday mornings and afternoons", "NA")
+            //TO DO : ADD ONE MORE POST
         ];
+        this.postIndex = 0;
     }
 
     //Selects and adds a random predefined post to the posts array
@@ -33,9 +35,24 @@ export class PostController
         return randomPost;
     }
 
+    RemovePost(index)
+    {
+        this.posts[index] = null;
+    }
+
     //Getter for posts array
     GetPosts() 
     {
         return this.posts;
+    }
+
+    GetNextPosts()
+    {
+        this.postIndex += 3;  
+    }
+
+    GetPreviousPosts()
+    {
+        this.postIndex -= 3;
     }
 }
