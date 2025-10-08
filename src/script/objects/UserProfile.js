@@ -38,7 +38,7 @@ class UserProfile
 
     SetEmail(newEmail)
     {
-        rthis.email = newEmail;
+        this.email = newEmail;
     }
 
     SetBio(newBio)
