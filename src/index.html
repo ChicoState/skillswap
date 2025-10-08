@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Skill Swap</title>
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
   :root{
     --radius: 16px;
@@ -13,8 +14,14 @@
     --bg: #fafafa;
   }
   *{box-sizing:border-box}
+
+  :where(html, body, input, button, textarea, select, label, h1, h2, h3, h4, h5, h6, p, span, a) {
+    font-family: 'Patrick Hand', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
+  }
+
+  /* Base body layout and sensible default weight for the hand-written font */
   body{
-    margin:0; font:16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    margin:0; font-size:16px; line-height:1.4; font-weight:400;
     color:var(--fg); background:var(--bg);
     display:flex; flex-direction:column; align-items:center; gap:18px; padding:28px 16px 40px;
   }
@@ -36,6 +43,10 @@
     gap:18px;
   }
   .post-card{
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    gap:8px;
     text-align:left;
     width:100%;
     min-height:150px;
@@ -47,10 +58,16 @@
   .post-card:focus-visible{outline:3px solid #9fd0ff; outline-offset:2px}
   .post-card:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
   .nav-btn:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
-  .post-title{font-weight:700; margin:2px 0 8px}
+  .post-title{
+    text-align:center;
+    font-weight:700;
+    font-size: large;
+    margin:0 0 0;
+    padding:0px 0px 8px;
+    border-bottom:1px dashed #aaa;
+  }
   .post-line{color:#222; margin:0 0 6px}
-  .post-desc{color:#333; margin:10px 0 0}
-
+  .post-desc{color:#333; margin:0 0 6px}
   .post-card.is-removed{
     filter:grayscale(1);
     opacity:.35;
@@ -71,7 +88,7 @@
     display:flex; flex-direction:column;
   }
   .contact-header{
-    font-weight:700; padding:12px 14px; border-bottom:1px dashed #aaa;;
+    font-weight:700; padding:12px 14px; border-bottom:1px dashed #aaa; font-size: large;
   }
   .contact textarea{
     border:0; resize:none; min-height:40px; padding:5px 10px; font:inherit; outline:none;
@@ -90,19 +107,19 @@
 
 <section class="posts" id="posts">
   <button class="post-card" id="post1" data-contact="Email: user1@example.com | Phone: 555-1234">
-    <div class="post-title">post 1 title</div>
+    <div class="post-title">Post 1 Title</div>
     <p class="post-line">post 1 poster name</p>
     <p class="post-line">post 1 desired and offered</p>
     <p class="post-desc">post 1 location</p>
   </button>
   <button class="post-card" id="post2" data-contact="Discord: user2#2345 | Email: user2@example.com">
-    <div class="post-title">post 2 title</div>
+    <div class="post-title">Post 2 Title</div>
     <p class="post-line">post 2 poster name</p>
     <p class="post-line">post 2 desired and offered</p>
     <p class="post-desc">post 2 location</p>
   </button>
   <button class="post-card" id="post3" data-contact="Instagram: @user3 | Email: user3@example.com">
-    <div class="post-title">post 3 title</div>
+    <div class="post-title">Post 3 Title</div>
     <p class="post-line">post 3 poster name</p>
     <p class="post-line">post 3 desired and offered</p>
     <p class="post-desc">post 3 location</p>
