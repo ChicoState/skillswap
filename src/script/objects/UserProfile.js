@@ -1,6 +1,6 @@
 /* FILE HEADER
- * AUTHOR: Dylan Dorey | CREATED: 09/26/2025
- * UPDATED: 09/26/2025 | BY: Dylan Dorey | COMMENTS: Created Script
+ * AUTHOR: Ethan Harris | CREATED: 09/26/2025
+ * UPDATED: 09/26/2025 | BY: Ethan Harris | COMMENTS: Created Script
  * FILE DESCRIPTION: A basic User Profile object that stores a username, email, and bio
  */
 
