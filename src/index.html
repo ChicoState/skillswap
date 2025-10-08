@@ -38,6 +38,7 @@
   .post-card{
     text-align:left;
     width:100%;
+    min-height:150px;
     background:#fff; border:var(--border); border-radius:var(--radius);
     padding:var(--pad);
     cursor:pointer;
@@ -45,6 +46,7 @@
   }
   .post-card:focus-visible{outline:3px solid #9fd0ff; outline-offset:2px}
   .post-card:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
+  .nav-btn:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
   .post-title{font-weight:700; margin:2px 0 8px}
   .post-line{color:#222; margin:0 0 6px}
   .post-desc{color:#333; margin:10px 0 0}
@@ -65,15 +67,15 @@
     font-size:28px; line-height:1; display:flex; align-items:center; justify-content:center;
   }
   .contact{
-    background:#fff; border:var(--border); border-radius:var(--radius);
+    border:var(--border); border-radius:var(--radius);
     display:flex; flex-direction:column;
   }
   .contact-header{
-    font-weight:700; padding:10px 14px; border-bottom:1px dashed #aaa; background:#f6f6f6;
+    font-weight:700; padding:12px 14px; border-bottom:1px dashed #aaa;;
   }
   .contact textarea{
-    border:0; resize:none; min-height:80px; padding:12px 14px; font:inherit; outline:none;
-    background:#fafafa;
+    border:0; resize:none; min-height:40px; padding:5px 10px; font:inherit; outline:none;
+    background: transparent;
   }
 </style>
 </head>
@@ -133,7 +135,9 @@
       contactBox.value = btn.dataset.contact || '';
     });
   });
-
+  document.getElementById('next').addEventListener('click', (e) => {
+    alert('Next button clicked');
+  });
   document.getElementById('search').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll('.post-card').forEach(card => {
