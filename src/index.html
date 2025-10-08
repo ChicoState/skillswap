@@ -66,7 +66,8 @@
     padding:0px 0px 8px;
     border-bottom:1px dashed #aaa;
   }
-  .post-line{color:#222; margin:0 0 6px}
+  .post-author{color:#222; margin:0 0 6px}
+  .post-skills{color:#222; margin:0 0 6px}
   .post-desc{color:#333; margin:0 0 6px}
   .post-card.is-removed{
     filter:grayscale(1);
@@ -108,20 +109,20 @@
 <section class="posts" id="posts">
   <button class="post-card" id="post1" data-contact="Email: user1@example.com | Phone: 555-1234">
     <div class="post-title">Post 1 Title</div>
-    <p class="post-line">post 1 poster name</p>
-    <p class="post-line">post 1 desired and offered</p>
+    <p class="post-author">post 1 poster name</p>
+    <p class="post-skills">post 1 desired and offered</p>
     <p class="post-desc">post 1 location</p>
   </button>
   <button class="post-card" id="post2" data-contact="Discord: user2#2345 | Email: user2@example.com">
     <div class="post-title">Post 2 Title</div>
-    <p class="post-line">post 2 poster name</p>
-    <p class="post-line">post 2 desired and offered</p>
+    <p class="post-author">post 2 poster name</p>
+    <p class="post-skills">post 2 desired and offered</p>
     <p class="post-desc">post 2 location</p>
   </button>
   <button class="post-card" id="post3" data-contact="Instagram: @user3 | Email: user3@example.com">
     <div class="post-title">Post 3 Title</div>
-    <p class="post-line">post 3 poster name</p>
-    <p class="post-line">post 3 desired and offered</p>
+    <p class="post-author">post 3 poster name</p>
+    <p class="post-skills">post 3 desired and offered</p>
     <p class="post-desc">post 3 location</p>
   </button>
 </section>
@@ -135,33 +136,6 @@
   <button class="nav-btn" id="next" aria-label="Next">⟶</button>
 </section>
 
-<script>
-  const contactBox = document.getElementById('contactBox');
-  let currentlyDisabled = null;
-
-  document.querySelectorAll('.post-card').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (currentlyDisabled && currentlyDisabled !== btn) {
-        currentlyDisabled.classList.remove('is-removed');
-        currentlyDisabled.disabled = false;
-      }
-      btn.classList.add('is-removed');
-      btn.disabled = true;
-      currentlyDisabled = btn;
-
-      contactBox.value = btn.dataset.contact || '';
-    });
-  });
-  document.getElementById('next').addEventListener('click', (e) => {
-    alert('Next button clicked');
-  });
-  document.getElementById('search').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    document.querySelectorAll('.post-card').forEach(card => {
-      const text = card.innerText.toLowerCase();
-      card.style.display = text.includes(q) ? '' : 'none';
-    });
-  });
-</script>
+<script defer src="./script/handler.js"></script>
 </body>
 </html>
