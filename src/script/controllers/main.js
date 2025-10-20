@@ -1,6 +1,6 @@
 /* FILE HEADER
  * AUTHOR: Dylan Dorey | CREATED: 10/05/2025
- * UPDATED: 10/05/2025 | BY: Dylan Dorey | COMMENTS: Created Script
+ * UPDATED: 10/09/2025 | BY: Dylan Dorey | COMMENTS: Added next and previous button functionality
  * FILE DESCRIPTION: Main class that controls and interacts with HTML and event listeners
  */
 
@@ -18,6 +18,8 @@ const skillSwappedDisplay = document.getElementById("skillSwappedDisplay");
 const postList = document.getElementById("postList");
 const createUserBtn = document.getElementById("createUserBtn");
 const createPostBtn = document.getElementById("createPostBtn");
+const nextBtn = document.getElementById("nextBtn");
+const previousBtn = document.getElementById("previousBtn");
 
 //create user button
 createUserBtn.addEventListener("click", function ()
@@ -44,34 +46,53 @@ createPostBtn.addEventListener("click", function ()
     RenderPosts();
 });
 
-//Renders random posts from the post controller
+//next button
+nextBtn.addEventListener("click", function ()
+{
+    _postController.GetNextPosts();
+    RenderPosts();
+});
+
+//previous button
+previousBtn.addEventListener("click", function ()
+{
+    _postController.GetPreviousPosts();
+    RenderPosts();
+});
+
+//renders random posts from the post controller at desired indexes
 function RenderPosts()
 {
     postList.innerHTML = "";
-    const posts = _postController.GetPosts();
+    const posts = _postController.GetCurrentPosts();
 
     posts.forEach((post, index) => 
     {
-        //add a new element for each post and edit its HTML to list the current post's summary
         const div = document.createElement("div");
         div.classList.add("post");
-        div.innerHTML = `<p>${post.GetPostSummary()}</p>`;
+
+        //build the inner HTML
+        div.innerHTML = `<h1>${post.GetPostTitle()}</h1> <h2>${post.GetPostAuthor()}</h2> <h3>${post.GetDesiredAndOffered()}</h3> <p>${post.GetMeetupLocation()}</p> <button id="swapBtn-${index}" class="swap-btn">Swap Skill</button>`;
+
         postList.appendChild(div);
 
-        //swap skill button on the post
-        document.getElementById(`swapBtn-${index}`).addEventListener("click", function ()
+        //add swap button behavior
+        const swapBtn = div.querySelector(`#swapBtn-${index}`);
+        swapBtn.addEventListener("click", function ()
         {
-            //if post not swapped yet, set to swapped and update rendered posts
-            if(!post.swapped)
+            if (!post.swapped)
             {
-                post.swapped = !post.swapped;
-                skillSwappedDisplay.textContent = "Skill swapped successfully!"
+                post.swapped = true;
+                skillSwappedDisplay.textContent = "Skill swapped successfully!";
+
+                //remove the post from the controller’s list
+                _postController.RemovePost(post);
+
                 RenderPosts();
             }
-            else //otherwise display skill already swapped and update rendered posts
+            else
             {
-                skillSwappedDisplay.textContent = "Skill already swapped."
-                RenderPosts();
+                skillSwappedDisplay.textContent = "Skill already swapped.";
             }
         });
     });
