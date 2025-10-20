@@ -37,11 +37,18 @@ createUserBtn.addEventListener("click", function ()
 });
 
 //create post button
-createPostBtn.addEventListener("click", function ()
+createPostBtn.addEventListener("click", async function ()
 {
-    //initialize the posts array in post controller, then render posts from that array
-    const newPost = _postController.AddRandomPost();
-    RenderPosts();
+    const title = prompt("Enter the title of your post: ");
+    if(!title || !title.trim()) return; // error 
+    try {
+        await _postController.CreatePost(title.trim());
+        await _postController.LoadPosts();
+        RenderPosts();
+    } catch(e) {
+        console.error(e);
+        skillSwappedDisplay.textContent = "Error creating post.";
+    }
 });
 
 //Renders random posts from the post controller
@@ -65,7 +72,7 @@ function RenderPosts()
             if(!post.swapped)
             {
                 post.swapped = !post.swapped;
-                skillSwappedDisplay.textContent = "Skill swapped successfully!"
+                skillSwappedDisplay.textContent = "Skill swapped successfully."
                 RenderPosts();
             }
             else //otherwise display skill already swapped and update rendered posts
@@ -76,3 +83,13 @@ function RenderPosts()
         });
     });
 }
+
+// load from server, then render
+(async function Init() {
+    try {
+        await _postController.LoadPosts();
+        RenderPosts();
+    } catch(e) {
+        console.error(e);
+    }
+})();

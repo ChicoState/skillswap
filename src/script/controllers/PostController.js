@@ -4,38 +4,39 @@
  * FILE DESCRIPTION: A controller class for posts, so predefined posts can be made.
  */
 
+// PostController.js
 import Post from "./objects/Post.js";
 
-export class PostController 
-{
-    //post controller constructor with an array of posts and array of predefined posts
-    constructor() 
-    {
-        this.posts = [];
-        this.predefinedPosts = 
-        [
-            new Post("Jake", "O'Connell Center", "Database Creation", "HTML help", "Monday, Wednesday", "NA"),
-            new Post("Harsh", "Meriam Library", "HTML lessons", "Making a website with C++", "Friday afternoons", "NA"),
-            new Post("Ethan", "Yolo Hall", "YML file setup", "Softmax Probability help", "Wednesday mornings", "NA"),
-            new Post("Erik", "BMU", "Git flow", "Setting up a figma website", "Monday-Wednesday mornings", "NA"),
-            new Post("Dylan", "Langdon Engineering Center", "C++ tutoring", "Database setup for a website", "Tuesday mornings and afternoons", "NA")
-        ];
-    }
+export default class PostController {
+  constructor() {
+    this.posts = [];
+    this.API_URL = window.location.origin.includes("localhost")
+        ? "http://localhost:3000"
+        : "https://skillswap-z6o6.onrender.com"; // render url goes here
+  }
 
-    //Selects and adds a random predefined post to the posts array
-    AddRandomPost() 
-    {
-        //select a random predefined post and add it to the posts array
-        const randomIndex = Math.floor(Math.random() * this.predefinedPosts.length);
-        const randomPost = this.predefinedPosts[randomIndex];
-        this.posts.push(randomPost);
-        console.log("Added post:", randomPost);
-        return randomPost;
-    }
+  async LoadPosts() {
+    const res = await fetch(`${this.API_URL}/notes`);
+    const data = await res.json();
+    this.posts = data.map((n) => new Post(n.title, "", "", "", "", "")); // adapt mapping later
+    return this.posts;
+  }
 
-    //Getter for posts array
-    GetPosts() 
-    {
-        return this.posts;
-    }
+  async CreatePost(title) {
+    const res = await fetch(`${this.API_URL}/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title })
+    }); // how to handle error ?
+    if (!res.ok) throw new Error("Failed to create post");
+    const newNote = await res.json();
+        // keep local cache in sync immediately
+    const newPost = new Post(newNote.title, "", "", "", "", "");
+    this.posts.unshift(newPost);
+    return newPost;
+  }
+
+  GetPosts() {
+    return this.posts;
+  }
 }
