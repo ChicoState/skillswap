@@ -18,14 +18,18 @@ class Post
         this.availability = availability;
         this.contactInfo = contactInfo;
         this.swapped.swapped = false;
+        this.tags = tags.map(tag => tag.toLowerCase());
+        this.isHelpOnly = isHelpOnly;     //if they have nothing to offer type shi
+        this.difficulty = difficulty;
     }
 
     //Returns a summary of all post information
-    // GetPostSummary()
-    // {
-    //     return `${this.authorName} offers ${this.offeredSkill.name} (${this.offeredSkill.proficiency}) and is looking for ${this.lookingForSkill.name} (${this.lookingForSkill.proficiency}). Available: ${this.availability} at ${this.meetupLocation}. Contact: ${this.contactInfo}`;
-    // }
-
+    GetPostSummary() {
+        let summary = `${this.poster} @ ${this.location} — `;
+        summary += this.isHelpOnly ? `(Help Needed Only)` : `${this.offered} ↔ ${this.desired}`;
+        summary += `\nTags: ${this.tags.join(", ")}`;
+        return summary;
+    }
     GetPostTitle()
     {
         return this.offeredSkill.name;
@@ -44,6 +48,9 @@ class Post
     GetMeetupLocation()
     {
         return this.meetupLocation;
+    }
+    GetSkillWeight() {
+        return this.difficulty;
     }
 }
 
