@@ -5,7 +5,7 @@
  */
 
 
-import UserProfile from "./objects/UserProfile.js";
+import UserProfile from "../objects/UserProfile.js";
 
 export class UserController {
   constructor() {
