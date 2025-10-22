@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Skill Swap</title>
-  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
   :root{
     --radius: 16px;
@@ -19,13 +19,25 @@
     font-family: 'Patrick Hand', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
   }
 
-  /* Base body layout and sensible default weight for the hand-written font */
   body{
     margin:0; font-size:16px; line-height:1.4; font-weight:400;
     color:var(--fg); background:var(--bg);
     display:flex; flex-direction:column; align-items:center; gap:18px; padding:28px 16px 40px;
   }
   h1{margin:0 0 6px; font-weight:800; letter-spacing:.5px}
+
+  /* NEW: small toolbar for adding a note */
+  .toolbar{
+    width:min(1100px, 95vw);
+    display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center;
+  }
+  .toolbar input{
+    height:44px; padding:0 12px; border:var(--border); border-radius:999px; background:#fff; outline:none;
+  }
+  .toolbar button{
+    height:44px; padding:0 16px; border:var(--border); border-radius:999px; background:#fff; cursor:pointer;
+  }
+  .status{ min-height:20px; color:#444; width:min(1100px,95vw); }
 
   .searchbar{
     width:min(1100px, 95vw);
@@ -100,6 +112,13 @@
 
 <h1>Skill Swap</h1>
 
+<!-- NEW: Add Note toolbar -->
+<form class="toolbar" id="addNoteForm" autocomplete="off">
+  <input id="noteTitle" type="text" placeholder="Add a new note title… (stored in MongoDB)" required />
+  <button type="submit">Add Note</button>
+</form>
+<div id="status" class="status"></div>
+
 <label class="searchbar" aria-label="Search posts">
   <span style="font-weight:800; margin-right:6px;">🔍︎</span>
   <input id="search" type="search" placeholder="" />
@@ -161,6 +180,63 @@
       const text = card.innerText.toLowerCase();
       card.style.display = text.includes(q) ? '' : 'none';
     });
+  });
+
+  // Add Note handler (POST /notes) + inject a new card
+  const form = document.getElementById('addNoteForm');
+  const noteInput = document.getElementById('noteTitle');
+  const statusEl = document.getElementById('status');
+  const postsGrid = document.getElementById('posts');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = noteInput.value.trim();
+    if (!title) return;
+
+    statusEl.textContent = 'Saving…';
+    try {
+      const API = 'https://skillswap-z6o6.onrender.com';
+      const res = await fetch('/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Request failed: ${res.status}`);
+      }
+      const note = await res.json();
+
+      // Prepend a simple card for the new note (keeps all existing features intact)
+      const card = document.createElement('button');
+      card.className = 'post-card';
+      card.dataset.contact = '';
+      card.innerHTML = `
+        <div class="post-title">${note.title}</div>
+        <p class="post-line">new post</p>
+        <p class="post-line">desired / offered</p>
+        <p class="post-desc">${new Date(note.createdAt || Date.now()).toLocaleString()}</p>
+      `;
+      // attach same click behavior as your existing cards
+      card.addEventListener('click', () => {
+        if (currentlyDisabled && currentlyDisabled !== card) {
+          currentlyDisabled.classList.remove('is-removed');
+          currentlyDisabled.disabled = false;
+        }
+        card.classList.add('is-removed');
+        card.disabled = true;
+        currentlyDisabled = card;
+        contactBox.value = card.dataset.contact || '';
+      });
+      postsGrid.prepend(card);
+
+      noteInput.value = '';
+      statusEl.textContent = 'Saved!';
+      setTimeout(() => (statusEl.textContent = ''), 1200);
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = err.message || 'Failed to save';
+    }
   });
 </script>
 </body>
