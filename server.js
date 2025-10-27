@@ -23,8 +23,17 @@ app.get("/notes", async (req, res) => {
 });
 
 app.post("/notes", async (req, res) => {
-  const note = await Note.create({ title: req.body.title || "Untitled" });
+  try {
+    const { title, author, skill, description, contact } = req.body;
+      if(!title || !author || !skill || !description || !contact) {
+        return res.status(400).json({ error: "All fields are required." });
+      }
+  const note = await Note.create({ title, author, skill, description, contact });
   res.status(201).json(note);
+} catch (err) {
+  console.error(err);
+  res.status(500).json({ error: "Failed to create post." });
+}
 });
 
 const PORT = process.env.PORT || 3000;

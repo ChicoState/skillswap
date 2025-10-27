@@ -1,7 +1,11 @@
 import mongoose from "mongoose";
 
 const noteSchema = new mongoose.Schema({
-  title: String,
+  title: { type: String, required: true, trim: true, maxlength: 100 },
+  author: { type: String, required: true, trim: true, maxlength: 100 },
+  skill: { type: String, required: true, trim: true, maxlength: 200 },
+  description: { type: String, required: true, trim: true, maxlength: 500 },
+  contact: { type: String, required: true, trim: true, maxlength: 200 },
   createdAt: { type: Date, default: Date.now }
 });
 
