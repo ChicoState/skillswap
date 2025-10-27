@@ -6,6 +6,74 @@
 <title>Skill Swap</title>
   <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
+  body {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 400;
+    color: var(--fg);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 0 16px 40px; /* removed the 28px top padding */
+  }
+
+  /* --- Top Bar pinned to very top --- */
+  .topbar {
+    position: fixed;       /* keeps it pinned even when scrolling */
+    top: 0;
+    left: 0;
+    width: 100%;
+    border-bottom: var(--border);
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 22px;
+    box-sizing: border-box;
+    z-index: 1000;         /* ensures it stays above everything else */
+  }
+
+  .logo {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .link-btn {
+    background: transparent;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: opacity 0.15s ease;
+    padding: 4px 8px;
+  }
+  .link-btn:hover { opacity: 0.7; }
+
+  .solid-btn {
+    background: #000;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    font-weight: 700;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+  .solid-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+
   :root{
     --radius: 16px;
     --border: 2px solid #222;
@@ -29,8 +97,9 @@
 
   .searchbar{
     width:min(1100px, 95vw);
+    height:50px;
     display:flex; gap:10px; align-items:center;
-    border:var(--border); border-radius:999px; padding:10px 14px;
+    border:var(--border); border-radius:16px; padding:10px 14px;
     background:#fff;
   }
   .searchbar input{
@@ -49,8 +118,8 @@
     gap:8px;
     text-align:left;
     width:100%;
-    min-height:150px;
-    background:#fff; border:var(--border); border-radius:var(--radius);
+    min-height:250px;
+    background:#fff; border:var(--border); border-radius:16px;
     padding:var(--pad);
     cursor:pointer;
     transition:transform .06s ease, box-shadow .12s ease;
@@ -81,11 +150,11 @@
     display:grid; grid-template-columns: 70px 1fr 70px; gap:16px; align-items:center;
   }
   .nav-btn{
-    height:64px; border:var(--border); border-radius:999px; background:#fff; cursor:pointer;
+    height:110px; border:var(--border); border-radius:16px; background:#fff; cursor:pointer;
     font-size:28px; line-height:1; display:flex; align-items:center; justify-content:center;
   }
   .contact{
-    border:var(--border); border-radius:var(--radius);
+    border:var(--border); border-radius:16px;
     display:flex; flex-direction:column;
   }
   .contact-header{
@@ -98,8 +167,15 @@
 </style>
 </head>
 <body>
+<div style="height:40px;"></div>
+<header class="topbar">
+  <div class="logo">SkillSwap</div>
+  <div class="actions">
+    <button class="link-btn">Create Post</button>
+    <button class="solid-btn">Account</button>
+  </div>
+</header>
 
-<h1>Skill Swap</h1>
 
 <label class="searchbar" aria-label="Search posts">
   <span style="font-weight:800; margin-right:6px;">🔍︎</span>
@@ -135,7 +211,6 @@
   </div>
   <button class="nav-btn" id="next" aria-label="Next">⟶</button>
 </section>
-
-<script defer src="./script/handler.js"></script>
+<script type="module" src="./script/handler.js"></script>
 </body>
 </html>
