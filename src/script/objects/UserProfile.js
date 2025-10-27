@@ -12,6 +12,10 @@ class UserProfile
         this.username = _username;
         this.email = _email;
         this.bio = _bio;
+        this.tokens = 5;        //starting credits?
+        this.reputation = 0;     //grows as they swap more, differentiate from tokens
+        this.activeSwaps = 0;    
+
     }
 
     //Getters
@@ -45,6 +49,25 @@ class UserProfile
     {
         this.bio = newBio;
     }
+    AddTokens(amount) {
+        this.tokens += amount;
+    }
+    
+    SpendToken() {
+        if (this.tokens > 0) this.tokens--;
+        else console.warn(`${this.username} has no tokens left.`);
+    }
+    
+    IncreaseReputation(amount = 1) {
+        this.reputation += amount;
+        console.log(`${this.username}'s reputation increased to ${this.reputation}`);
+    }
+    
+    CanOpenNewSwap() {
+        const maxSwaps = Math.floor(this.reputation / 2) + 3; // e.g., starts with 3 swaps, +1 every 2 rep
+        return this.activeSwaps < maxSwaps;
+    }
+    
 }
 
 export default UserProfile;

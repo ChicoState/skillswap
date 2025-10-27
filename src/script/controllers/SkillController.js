@@ -11,33 +11,26 @@ export class SkillController
     //ability to make new categorgies/sub categories given to users?
     constructor() 
     {
-        this.categories = 
-        {
-            "Programming": [
-                "C++", 
-                "JavaScript", 
-                "Python", 
-                "HTML/CSS"
+        this.categories = {
+            "Tech": [
+                { name: "C++", difficulty: 4 },
+                { name: "Python", difficulty: 3 },
+                { name: "Web Development", difficulty: 3 }
             ],
-            "Design": [
-                "UI/UX",
-                "Figma",
-                "Graphic Design",
-                "3D Modeling"
+            "Agriculture": [
+                { name: "Gardening", difficulty: 2 },
+                { name: "Farm Equipment Repair", difficulty: 4 }
             ],
-            "Data": [
-                "Database Design", 
-                "SQL", 
-                "Data Visualization", 
-                "Machine Learning"
+            "Household Chores": [
+                { name: "Cleaning", difficulty: 1 },
+                { name: "Cooking", difficulty: 2 }
             ],
-            "Other": [
-                "Public Speaking",
-                "Project Management",
-                "Tutoring",
-                "Writing"
+            "Small Tasks": [
+                { name: "Dog Walking", difficulty: 1 },
+                { name: "Errand Running", difficulty: 1 }
             ]
         };
+        
     }
 
     GetCategories() 
