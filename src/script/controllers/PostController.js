@@ -4,7 +4,7 @@
  * FILE DESCRIPTION: A controller class for posts, so predefined posts can be made.
  */
 
-import Post from "./objects/Post.js";
+import Post from "../objects/Post.js";
 
 export class PostController 
 {
