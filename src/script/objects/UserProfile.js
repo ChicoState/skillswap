@@ -4,9 +4,14 @@
  * FILE DESCRIPTION: A basic User Profile object that stores a username, email, bio, and password
  */
 
-class UserProfile {
-    // UserProfile constructor with username, email, bio, and password
-    constructor(_username, _email, _bio, _password = "") {
+//TO DO: create a data structure that stores posts made by this user profile (below UserProfile class)
+
+
+class UserProfile
+{
+    //UserProfile constructor with username, email, and bio
+    constructor(_username, _email, _bio)
+    {
         this.username = _username;
         this.email = _email;
         this.bio = _bio;
