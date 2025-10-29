@@ -4,8 +4,76 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Skill Swap</title>
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
+  body {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 400;
+    color: var(--fg);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 0 16px 40px; /* removed the 28px top padding */
+  }
+
+  /* --- Top Bar pinned to very top --- */
+  .topbar {
+    position: fixed;       /* keeps it pinned even when scrolling */
+    top: 0;
+    left: 0;
+    width: 100%;
+    border-bottom: var(--border);
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 22px;
+    box-sizing: border-box;
+    z-index: 1000;         /* ensures it stays above everything else */
+  }
+
+  .logo {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .link-btn {
+    background: transparent;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: opacity 0.15s ease;
+    padding: 4px 8px;
+  }
+  .link-btn:hover { opacity: 0.7; }
+
+  .solid-btn {
+    background: #000;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    font-weight: 700;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+  .solid-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+
   :root{
     --radius: 16px;
     --border: 2px solid #222;
@@ -19,6 +87,7 @@
     font-family: 'Patrick Hand', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
   }
 
+  /* Base body layout and sensible default weight for the hand-written font */
   body{
     margin:0; font-size:16px; line-height:1.4; font-weight:400;
     color:var(--fg); background:var(--bg);
@@ -26,23 +95,11 @@
   }
   h1{margin:0 0 6px; font-weight:800; letter-spacing:.5px}
 
-  /* NEW: small toolbar for adding a note */
-  .toolbar{
-    width:min(1100px, 95vw);
-    display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center;
-  }
-  .toolbar input{
-    height:44px; padding:0 12px; border:var(--border); border-radius:999px; background:#fff; outline:none;
-  }
-  .toolbar button{
-    height:44px; padding:0 16px; border:var(--border); border-radius:999px; background:#fff; cursor:pointer;
-  }
-  .status{ min-height:20px; color:#444; width:min(1100px,95vw); }
-
   .searchbar{
     width:min(1100px, 95vw);
+    height:50px;
     display:flex; gap:10px; align-items:center;
-    border:var(--border); border-radius:999px; padding:10px 14px;
+    border:var(--border); border-radius:16px; padding:10px 14px;
     background:#fff;
   }
   .searchbar input{
@@ -61,8 +118,8 @@
     gap:8px;
     text-align:left;
     width:100%;
-    min-height:150px;
-    background:#fff; border:var(--border); border-radius:var(--radius);
+    min-height:250px;
+    background:#fff; border:var(--border); border-radius:16px;
     padding:var(--pad);
     cursor:pointer;
     transition:transform .06s ease, box-shadow .12s ease;
@@ -78,7 +135,8 @@
     padding:0px 0px 8px;
     border-bottom:1px dashed #aaa;
   }
-  .post-line{color:#222; margin:0 0 6px}
+  .post-author{color:#222; margin:0 0 6px}
+  .post-skills{color:#222; margin:0 0 6px}
   .post-desc{color:#333; margin:0 0 6px}
   .post-card.is-removed{
     filter:grayscale(1);
@@ -92,11 +150,11 @@
     display:grid; grid-template-columns: 70px 1fr 70px; gap:16px; align-items:center;
   }
   .nav-btn{
-    height:64px; border:var(--border); border-radius:999px; background:#fff; cursor:pointer;
+    height:110px; border:var(--border); border-radius:16px; background:#fff; cursor:pointer;
     font-size:28px; line-height:1; display:flex; align-items:center; justify-content:center;
   }
   .contact{
-    border:var(--border); border-radius:var(--radius);
+    border:var(--border); border-radius:16px;
     display:flex; flex-direction:column;
   }
   .contact-header{
@@ -109,15 +167,15 @@
 </style>
 </head>
 <body>
+<div style="height:40px;"></div>
+<header class="topbar">
+  <div class="logo">SkillSwap</div>
+  <div class="actions">
+    <button class="link-btn">Create Post</button>
+    <button class="solid-btn">Account</button>
+  </div>
+</header>
 
-<h1>Skill Swap</h1>
-
-<!-- NEW: Add Note toolbar -->
-<form class="toolbar" id="addNoteForm" autocomplete="off">
-  <input id="noteTitle" type="text" placeholder="Add a new note title… (stored in MongoDB)" required />
-  <button type="submit">Add Note</button>
-</form>
-<div id="status" class="status"></div>
 
 <label class="searchbar" aria-label="Search posts">
   <span style="font-weight:800; margin-right:6px;">🔍︎</span>
@@ -127,20 +185,20 @@
 <section class="posts" id="posts">
   <button class="post-card" id="post1" data-contact="Email: user1@example.com | Phone: 555-1234">
     <div class="post-title">Post 1 Title</div>
-    <p class="post-line">post 1 poster name</p>
-    <p class="post-line">post 1 desired and offered</p>
+    <p class="post-author">post 1 poster name</p>
+    <p class="post-skills">post 1 desired and offered</p>
     <p class="post-desc">post 1 location</p>
   </button>
   <button class="post-card" id="post2" data-contact="Discord: user2#2345 | Email: user2@example.com">
     <div class="post-title">Post 2 Title</div>
-    <p class="post-line">post 2 poster name</p>
-    <p class="post-line">post 2 desired and offered</p>
+    <p class="post-author">post 2 poster name</p>
+    <p class="post-skills">post 2 desired and offered</p>
     <p class="post-desc">post 2 location</p>
   </button>
   <button class="post-card" id="post3" data-contact="Instagram: @user3 | Email: user3@example.com">
     <div class="post-title">Post 3 Title</div>
-    <p class="post-line">post 3 poster name</p>
-    <p class="post-line">post 3 desired and offered</p>
+    <p class="post-author">post 3 poster name</p>
+    <p class="post-skills">post 3 desired and offered</p>
     <p class="post-desc">post 3 location</p>
   </button>
 </section>
@@ -153,91 +211,6 @@
   </div>
   <button class="nav-btn" id="next" aria-label="Next">⟶</button>
 </section>
-
-<script>
-  const contactBox = document.getElementById('contactBox');
-  let currentlyDisabled = null;
-
-  document.querySelectorAll('.post-card').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (currentlyDisabled && currentlyDisabled !== btn) {
-        currentlyDisabled.classList.remove('is-removed');
-        currentlyDisabled.disabled = false;
-      }
-      btn.classList.add('is-removed');
-      btn.disabled = true;
-      currentlyDisabled = btn;
-
-      contactBox.value = btn.dataset.contact || '';
-    });
-  });
-  document.getElementById('next').addEventListener('click', (e) => {
-    alert('Next button clicked');
-  });
-  document.getElementById('search').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    document.querySelectorAll('.post-card').forEach(card => {
-      const text = card.innerText.toLowerCase();
-      card.style.display = text.includes(q) ? '' : 'none';
-    });
-  });
-
-  // Add Note handler (POST /notes) + inject a new card
-  const form = document.getElementById('addNoteForm');
-  const noteInput = document.getElementById('noteTitle');
-  const statusEl = document.getElementById('status');
-  const postsGrid = document.getElementById('posts');
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const title = noteInput.value.trim();
-    if (!title) return;
-
-    statusEl.textContent = 'Saving…';
-    try {
-      const API = 'https://skillswap-z6o6.onrender.com';
-      const res = await fetch('/notes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ title })
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `Request failed: ${res.status}`);
-      }
-      const note = await res.json();
-
-      // Prepend a simple card for the new note (keeps all existing features intact)
-      const card = document.createElement('button');
-      card.className = 'post-card';
-      card.dataset.contact = '';
-      card.innerHTML = `
-        <div class="post-title">${note.title}</div>
-        <p class="post-line">new post</p>
-        <p class="post-line">desired / offered</p>
-        <p class="post-desc">${new Date(note.createdAt || Date.now()).toLocaleString()}</p>
-      `;
-      // attach same click behavior as your existing cards
-      card.addEventListener('click', () => {
-        if (currentlyDisabled && currentlyDisabled !== card) {
-          currentlyDisabled.classList.remove('is-removed');
-          currentlyDisabled.disabled = false;
-        }
-        card.classList.add('is-removed');
-        card.disabled = true;
-        currentlyDisabled = card;
-        contactBox.value = card.dataset.contact || '';
-      });
-      postsGrid.prepend(card);
-
-      noteInput.value = '';
-      statusEl.textContent = 'Saved!';
-      setTimeout(() => (statusEl.textContent = ''), 1200);
-    } catch (err) {
-      console.error(err);
-      statusEl.textContent = err.message || 'Failed to save';
-    }
-  });
-</script>
+<script type="module" src="./script/handler.js"></script>
 </body>
 </html>
