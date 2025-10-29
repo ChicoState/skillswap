@@ -4,6 +4,9 @@
  * FILE DESCRIPTION: A basic User Profile object that stores a username, email, and bio
  */
 
+//TO DO: create a data structure that stores posts made by this user profile (below UserProfile class)
+
+
 class UserProfile
 {
     //UserProfile constructor with username, email, and bio

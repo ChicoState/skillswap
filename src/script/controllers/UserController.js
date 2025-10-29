@@ -4,6 +4,7 @@
  * FILE DESCRIPTION: A controller class for the user/profile.
  */
 
+//TO DO: make a function to store new posts from the User Profile.js post data structure. it will store and remove here(maybe one function for store and remove)
 
 import UserProfile from "../objects/UserProfile.js";
 
