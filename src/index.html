@@ -17,12 +17,12 @@
     flex-direction: column;
     align-items: center;
     gap: 18px;
-    padding: 0 16px 40px; /* removed the 28px top padding */
+    padding: 0 16px 40px;
   }
 
   /* --- Top Bar pinned to very top --- */
   .topbar {
-    position: fixed;       /* keeps it pinned even when scrolling */
+    position: fixed;
     top: 0;
     left: 0;
     width: 100%;
@@ -33,7 +33,7 @@
     justify-content: space-between;
     padding: 10px 22px;
     box-sizing: border-box;
-    z-index: 1000;         /* ensures it stays above everything else */
+    z-index: 1000;
   }
 
   .logo {
@@ -171,7 +171,7 @@
 <header class="topbar">
   <div class="logo">SkillSwap</div>
   <div class="actions">
-    <button class="link-btn">Create Post</button>
+    <button class="link-btn" onclick="window.location.href='manage/index.html'">Manage Posts</button>
     <button class="solid-btn">Account</button>
   </div>
 </header>
