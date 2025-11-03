@@ -36,5 +36,11 @@ app.post("/notes", async (req, res) => {
 }
 });
 
+/*
+app.delete("/notes/:id", async (req, res) => {
+  try {
+    // Validate ObjectId (continue from here)
+*/
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', console.log(`Server → listening on port ${PORT}`));
