@@ -1,9 +1,11 @@
 /* FILE HEADER
  * AUTHOR: Ethan Harris | CREATED: 10/05/2025
- * UPDATED: 11/03/2025 | COMMENTS: Added post store/remove APIs (compat with handler.js)
+ * UPDATED: 11/03/2025 | COMMENTS: Added post store/remove + password helpers (set/verify) without changing handler
  * FILE DESCRIPTION: A controller class for the user/profile.
  */
 
+//TO DO (DONE): make a function to store new posts from the User Profile.js post data structure.
+// It will store and remove here (one function each).
 
 import UserProfile from "../objects/UserProfile.js";
 
@@ -22,9 +24,47 @@ export class UserController {
     return this.createUser(username, email, bio);
   }
 
-  // ------------------------
-  // Profile field updates
-  // ------------------------
+  // ---------- Password helpers (async) ----------
+  /**
+   * Set the user's password (salted SHA-256). Does not change createUser signature.
+   * @param {string} raw
+   * @returns {Promise<boolean>}
+   */
+  async setPassword(raw) {
+    this.#ensureUser();
+    return this.user.SetPassword(raw);
+  }
+
+  /**
+   * Verify a password against the user's stored salted hash.
+   * @param {string} raw
+   * @returns {Promise<boolean>}
+   */
+  async verifyPassword(raw) {
+    this.#ensureUser();
+    return this.user.VerifyPassword(raw);
+  }
+
+  /**
+   * Change a password (verify old, then set new).
+   * @returns {Promise<boolean>}
+   */
+  async changePassword(oldRaw, newRaw) {
+    this.#ensureUser();
+    return this.user.ChangePassword(oldRaw, newRaw);
+  }
+
+  clearPassword() {
+    this.#ensureUser();
+    this.user.ClearPassword();
+  }
+
+  hasPassword() {
+    this.#ensureUser();
+    return this.user.HasPassword();
+  }
+
+  // ---------- Profile field updates ----------
   updateUsername(newUsername) {
     this.#ensureUser();
     this.user.SetUsername(newUsername);
@@ -58,15 +98,7 @@ export class UserController {
     return this.user;
   }
 
-  // ------------------------
-  // Posts management (handler-compatible)
-  // ------------------------
-
-  /**
-   * storePost - add a new post for the current profile
-   * Accepts handler-style fields: { title, author, skills, desc, contact }
-   * or generic: { title, body, tags, contact }
-   */
+  // ---------- Posts management ----------
   storePost(postData = {}) {
     this.#ensureUser();
     const post = this.user.AddPost(postData);
@@ -74,11 +106,6 @@ export class UserController {
     return post;
   }
 
-  /**
-   * removePost - remove a post by id for the current profile
-   * @param {string|number} postId
-   * @returns {boolean} true if removed, throws if not found
-   */
   removePost(postId) {
     this.#ensureUser();
     const ok = this.user.RemovePost(postId);
@@ -89,18 +116,11 @@ export class UserController {
     return ok;
   }
 
-  /**
-   * getPosts - convenience getter for handler-like post shape
-   * @returns {Array<{id,title,author,skills,desc,contact,createdAt,updatedAt}>}
-   */
   getPosts() {
     this.#ensureUser();
     return this.user.GetPosts();
   }
 
-  /**
-   * managePost - optional single function for "store" or "remove" behavior
-   */
   managePost(action, payload = {}) {
     this.#ensureUser();
     if (action === "store") return this.storePost(payload);
@@ -112,11 +132,10 @@ export class UserController {
     throw new Error(`Unknown action "${action}". Use "store" or "remove".`);
   }
 
-  // ------------------------
-  // Serialization (keeps posts)
-  // ------------------------
+  // ---------- Serialization ----------
   toJSON() {
     this.#ensureUser();
+    // NOTE: password is deliberately excluded
     const posts = this.user.GetPosts().map(p => ({
       id: p.id,
       title: p.title,
@@ -136,9 +155,7 @@ export class UserController {
     };
   }
 
-  // ------------------------
-  // Private
-  // ------------------------
+  // ---------- Private ----------
   #ensureUser() {
     if (!this.user) throw new Error("No user profile exists. Call createUser() first.");
   }
