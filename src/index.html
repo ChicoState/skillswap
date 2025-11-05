@@ -17,12 +17,11 @@
     flex-direction: column;
     align-items: center;
     gap: 18px;
-    padding: 0 16px 40px; /* removed the 28px top padding */
+    padding: 0 16px 40px;
   }
-
   /* --- Top Bar pinned to very top --- */
   .topbar {
-    position: fixed;       /* keeps it pinned even when scrolling */
+    position: fixed;
     top: 0;
     left: 0;
     width: 100%;
@@ -33,21 +32,18 @@
     justify-content: space-between;
     padding: 10px 22px;
     box-sizing: border-box;
-    z-index: 1000;         /* ensures it stays above everything else */
+    z-index: 1000;
   }
-
   .logo {
     font-size: 1.8rem;
     font-weight: 800;
     letter-spacing: 0.5px;
   }
-
   .actions {
     display: flex;
     align-items: center;
     gap: 10px;
   }
-
   .link-btn {
     background: transparent;
     border: none;
@@ -58,7 +54,6 @@
     padding: 4px 8px;
   }
   .link-btn:hover { opacity: 0.7; }
-
   .solid-btn {
     background: #000;
     color: #fff;
@@ -73,20 +68,17 @@
     transform: translateY(-1px);
     box-shadow: 0 3px 8px rgba(0,0,0,0.2);
   }
-
   :root{
     --radius: 16px;
     --border: 2px solid #222;
     --pad: 14px;
     --fg: #111;
-    --bg: #fafafa;
+    --bg: #FAFAFA;
   }
   *{box-sizing:border-box}
-
   :where(html, body, input, button, textarea, select, label, h1, h2, h3, h4, h5, h6, p, span, a) {
     font-family: 'Patrick Hand', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
   }
-
   /* Base body layout and sensible default weight for the hand-written font */
   body{
     margin:0; font-size:16px; line-height:1.4; font-weight:400;
@@ -94,7 +86,6 @@
     display:flex; flex-direction:column; align-items:center; gap:18px; padding:28px 16px 40px;
   }
   h1{margin:0 0 6px; font-weight:800; letter-spacing:.5px}
-
   .searchbar{
     width:min(1100px, 95vw);
     height:50px;
@@ -105,7 +96,6 @@
   .searchbar input{
     border:none; outline:none; flex:1 1 auto; font-size:18px; padding:6px 4px;
   }
-
   .posts{
     width:min(1100px, 95vw);
     display:grid; grid-template-columns: repeat(3, 1fr);
@@ -124,7 +114,7 @@
     cursor:pointer;
     transition:transform .06s ease, box-shadow .12s ease;
   }
-  .post-card:focus-visible{outline:3px solid #9fd0ff; outline-offset:2px}
+  .post-card:focus-visible{outline:3px solid #9FD0FF; outline-offset:2px}
   .post-card:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
   .nav-btn:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
   .post-title{
@@ -144,7 +134,6 @@
     pointer-events:none;
     box-shadow:none;
   }
-
   .contact-row{
     width:min(1100px, 95vw);
     display:grid; grid-template-columns: 70px 1fr 70px; gap:16px; align-items:center;
@@ -171,17 +160,14 @@
 <header class="topbar">
   <div class="logo">SkillSwap</div>
   <div class="actions">
-    <button class="link-btn">Create Post</button>
+    <button class="link-btn" onclick="window.location.href='manage/index.html'">Manage Posts</button>
     <button class="solid-btn">Account</button>
   </div>
 </header>
-
-
 <label class="searchbar" aria-label="Search posts">
-  <span style="font-weight:800; margin-right:6px;">🔍︎</span>
+  <span style="font-weight:800; margin-right:6px;">:mag:︎</span>
   <input id="search" type="search" placeholder="" />
 </label>
-
 <section class="posts" id="posts">
   <button class="post-card" id="post1" data-contact="Email: user1@example.com | Phone: 555-1234">
     <div class="post-title">Post 1 Title</div>
@@ -202,7 +188,6 @@
     <p class="post-desc">post 3 location</p>
   </button>
 </section>
-
 <section class="contact-row" aria-label="Contact and navigation">
   <button class="nav-btn" id="prev" aria-label="Previous">⟵</button>
   <div class="contact">
@@ -213,4 +198,4 @@
 </section>
 <script type="module" src="./script/handler.js"></script>
 </body>
-</html>
+</html> (edited) 

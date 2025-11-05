@@ -129,7 +129,7 @@ function setupCreate() {
     await createPost(post);
     addPost(post);
     st.textContent = 'Post created successfully!';
-
+    
     ['#postTitle', '#postAuthor', '#postDesired', '#postOffered', '#postContact']
       .forEach(s => {
         const el = q(s);
