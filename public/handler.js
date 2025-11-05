@@ -163,7 +163,8 @@ function setupCreate() {
     addPost(created);
     st.textContent = "Post created successfully!";
 
-    ["#postTitle", "#postAuthor", "#postDesired", "#postOffered", "#postContact"].forEach(
+    ["#postTitle", "#postAuthor", "#postDesired", "#postOffered", "#postContact"]
+    .forEach(
       (s) => (q(s).value = "")
     );
   });

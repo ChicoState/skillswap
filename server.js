@@ -1,9 +1,13 @@
 import 'dotenv/config';
+import cookieParser from "cookie-parser";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 import express from "express";
 import mongoose from "mongoose";
 import Note from "./models/Note.js";
 
 const app = express();
+app.use(cookieParser());
 app.use(express.json());
 app.use(express.static("public"));
 
@@ -46,6 +50,7 @@ app.post("/notes", async (req, res) => {
 });
 
 // Delete a note by ID
+
 app.delete("/notes/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -65,3 +70,74 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () =>
   console.log(`Server → listening on port ${PORT}`)
 );
+
+
+// cookie section
+// helpers 
+const JWT_SECRET = process.env.JWT_SECRET || "skillswapdeveloper";
+const isProd = process.env.NODE_ENV === "production";
+
+// issue a signed JWT in an HTTP-only cookie
+function setAuthCookie(res, payload) {
+  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
+  res.cookie("auth", token, {
+    httpOnly: true,
+    sameSite: "lax",         // "none" if host frontend on a different domain + https
+    secure: isProd,          // cookies secure in prod
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  });
+}
+
+// to protect routes
+function requireAuth(req, res, next) {
+  const token = req.cookies.auth;
+  if (!token) return res.status(401).json({ error: "Unauthorized" });
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: "Unauthorized" });
+  }
+}
+
+// routes
+// POST /auth/signup { username, password }
+app.post("/auth/signup", async (req, res) => {
+  const { username, password } = req.body || {};
+  if (!username || !password) return res.status(400).json({ error: "username and password required" });
+  if (password.length < 6) return res.status(400).json({ error: "password must be at least 6 chars" });
+
+  const existing = await User.findOne({ username });
+  if (existing) return res.status(409).json({ error: "username already taken" });
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const user = await User.create({ username, passwordHash });
+  setAuthCookie(res, { id: user._id, username: user.username });
+  res.status(201).json({ id: user._id, username: user.username });
+});
+
+// POST /auth/login { username, password }
+app.post("/auth/login", async (req, res) => {
+  const { username, password } = req.body || {};
+  if (!username || !password) return res.status(400).json({ error: "username and password required" });
+
+  const user = await User.findOne({ username });
+  if (!user) return res.status(401).json({ error: "invalid credentials" });
+
+  const ok = await bcrypt.compare(password, user.passwordHash);
+  if (!ok) return res.status(401).json({ error: "invalid credentials" });
+
+  setAuthCookie(res, { id: user._id, username: user.username });
+  res.json({ id: user._id, username: user.username });
+});
+
+// POST /auth/logout
+app.post("/auth/logout", (req, res) => {
+  res.clearCookie("auth", { httpOnly: true, sameSite: "lax", secure: isProd });
+  res.json({ ok: true });
+});
+
+// GET /auth/me  -> returns current user if logged in
+app.get("/auth/me", requireAuth, async (req, res) => {
+  res.json({ id: req.user.id, username: req.user.username });
+})

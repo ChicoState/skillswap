@@ -6,6 +6,7 @@ const noteSchema = new mongoose.Schema({
   skill: { type: String, required: true, trim: true, maxlength: 200 },
   description: { type: String, required: true, trim: true, maxlength: 500 },
   contact: { type: String, required: true, trim: true, maxlength: 200 },
+  ownerId: { type: String, index: true },
   createdAt: { type: Date, default: Date.now }
 });
 
