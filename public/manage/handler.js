@@ -1,152 +1,209 @@
-console.log('manage page handler.js loaded');
+import { apiSignup, apiLogin, apiLogout, apiMe } from "../script/auth.js";
 
-function q(s, p = document) {
-  return p.querySelector(s);
-}
+console.log("manage page handler.js loaded");
 
-const overlay = q('#loginOverlay');
-const err = q('#loginError');
-const loginBtn = q('#loginBtn');
-const signupLink = q('#signupLink');
+const $ = (sel, scope = document) => scope.querySelector(sel);
 
-let loggedIn = false;
-let registeredUsers = {
-  local: 'local'
-};
+// DOM refs
+const loginOverlay = $("#loginOverlay");
+const loginUserInput = $("#loginUser");
+const loginPassInput = $("#loginPass");
+const loginBtn = $("#loginBtn");
+const signupLink = $("#signupLink");
+const loginError = $("#loginError");
 
-//backend hooks
-async function login(u, p) {
-  return registeredUsers[u] === p;
-}
+const createStatus = $("#createStatus");
+const postsList = $("#managePostsList");
+const createPostBtn = $("#createPostBtn");
 
-async function signup(u, p) {
-  if (registeredUsers[u]) {
-    err.textContent = 'Username already exists.';
-    return false;
-  }
-  registeredUsers[u] = p;
-  return true;
-}
+let currentUser = null;
 
+// api wraps for notes
 async function fetchPosts() {
-  return [
-    { id: '1', title: 'Guitar Lessons for Coding Help', author: 'Harsh' }
-  ];
+  const res = await fetch("/notes", { credentials: "include" });
+  if (!res.ok) return [];
+  return res.json();
 }
 
-async function createPost(p) {
-  console.log('createPost', p);
+async function createPost(note) {
+  const res = await fetch("/notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(note)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Failed to create post");
+  return data;
 }
 
 async function deletePost(id) {
-  console.log('deletePost', id);
+  const res = await fetch(`/notes/${id}`, {
+    method: "DELETE",
+    credentials: "include"
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Failed to delete post");
+  return data;
 }
 
-//UI rendering
-function addPost(p) {
-  const list = q('#managePostsList');
-  const row = document.createElement('div');
-  row.className = 'post-row';
+// ui helpers
+function renderWhoAmI() {
+  if (!whoami) return;
+  whoami.textContent = currentUser
+    ? `Logged in as: ${currentUser.username}`
+    : "Not logged in.";
+}
+
+function createPostRow(note) {
+  const row = document.createElement("div");
+  row.className = "post-row";
+  row.dataset.id = note._id;
+
   row.innerHTML = `
-    <div>
-      <strong>${p.title}</strong><br>
-      <small>By ${p.author || 'Unknown'}</small><br>
-      <small>Wants: ${p.desiredSkill || '—'} | Offers: ${p.offeredSkill || '—'}</small>
+    <div class="post-info">
+      <strong>${note.title}</strong><br>
+      <small>By ${note.author}</small><br>
+      <small>${note.skill}</small><br>
+      <small>${note.contact}</small>
     </div>
-    <button class="danger-btn" data-id="${p.id}">Delete</button>
+    <button class="danger-btn">Delete</button>
   `;
-  row.querySelector('button').addEventListener('click', async () => {
-    await deletePost(p.id);
-    row.remove();
+
+  const btn = row.querySelector(".danger-btn");
+  btn.addEventListener("click", async () => {
+    try {
+      await deletePost(note._id);
+      row.remove();
+    } catch (err) {
+      alert(err.message || "Failed to delete");
+    }
   });
-  list.prepend(row);
+
+  return row;
 }
 
-function renderPosts(arr) {
-  q('#managePostsList').innerHTML = '';
-  arr.forEach(addPost);
+async function renderPosts() {
+  postsList.innerHTML = "";
+  const notes = await fetchPosts();
+  notes.forEach(n => {
+    postsList.prepend(createPostRow(n));
+  });
 }
 
-//login setup
+// authorization workflow
+
+async function refreshMe() {
+  try {
+    currentUser = await apiMe();
+  } catch {
+    currentUser = null;
+  }
+  renderWhoAmI();
+  if (currentUser) {
+    loginOverlay.style.display = "none";
+    await renderPosts();
+  } else {
+    loginOverlay.style.display = "flex";
+  }
+}
+
 function setupLogin() {
-  loginBtn.addEventListener('click', async () => {
-    const u = q('#loginUser').value.trim();
-    const p = q('#loginPass').value.trim();
-    if (await login(u, p)) {
-      loggedIn = true;
-      overlay.style.display = 'none';
-      renderPosts(await fetchPosts());
-    } else {
-      err.textContent = 'Invalid credentials.';
+  loginBtn.addEventListener("click", async () => {
+    const username = loginUserInput.value.trim();
+    const password = loginPassInput.value.trim();
+    loginError.textContent = "";
+
+    if (!username || !password) {
+      loginError.textContent = "Enter username and password.";
+      return;
+    }
+
+    try {
+      await apiLogin(username, password);
+      await refreshMe();
+    } catch (err) {
+      loginError.textContent = err.message || "Login failed.";
     }
   });
 
-  //press enter to log in
-  q('#loginPass').addEventListener('keydown', e => {
-    if (e.key === 'Enter') loginBtn.click();
+  loginPassInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") loginBtn.click();
   });
 
-  //switch to sign-up
-  signupLink.addEventListener('click', async e => {
+  signupLink.addEventListener("click", async e => {
     e.preventDefault();
-    const u = q('#loginUser').value.trim();
-    const p = q('#loginPass').value.trim();
-    if (!u || !p) {
-      err.textContent = 'Enter a username and password to sign up.';
+    const username = loginUserInput.value.trim();
+    const password = loginPassInput.value.trim();
+    loginError.textContent = "";
+
+    if (!username || !password) {
+      loginError.textContent = "Choose username and password to sign up.";
       return;
     }
-    if (await signup(u, p)) {
-      err.textContent = 'Account created! You can now log in.';
+
+    try {
+      await apiSignup(username, password);
+      loginError.textContent = "Account created. You are now logged in.";
+      await refreshMe();
+    } catch (err) {
+      loginError.textContent = err.message || "Signup failed.";
     }
   });
 }
 
-//post creation
+// post creation workflow
+
 function setupCreate() {
-  q('#createPostBtn').addEventListener('click', async () => {
-    if (!loggedIn) {
-      overlay.style.display = 'flex';
-      err.textContent = 'Please log in first.';
+  createPostBtn.addEventListener("click", async () => {
+    if (!currentUser) {
+      loginOverlay.style.display = "flex";
+      loginError.textContent = "Please log in first.";
       return;
     }
 
-    const post = {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-      title: q('#postTitle').value.trim(),
-      author: q('#postAuthor').value.trim(),
-      desiredSkill: q('#postDesired').value.trim(),
-      offeredSkill: q('#postOffered').value.trim(),
-      contact: q('#postContact').value.trim(),
-    };
+    const title = $("#postTitle").value.trim();
+    const author = $("#postAuthor").value.trim();
+    const desiredSkill = $("#postDesired").value.trim();
+    const offeredSkill = $("#postOffered").value.trim();
+    const contact = $("#postContact").value.trim();
 
-    const st = q('#createStatus');
+    createStatus.textContent = "";
 
-    if (!post.title) {
-      st.textContent = 'Title required.';
+    if (!title || !author || !desiredSkill || !offeredSkill || !contact) {
+      createStatus.textContent = "All fields are required.";
       return;
     }
 
-    await createPost(post);
-    addPost(post);
-    st.textContent = 'Post created successfully!';
-    
-    ['#postTitle', '#postAuthor', '#postDesired', '#postOffered', '#postContact']
-      .forEach(s => {
-        const el = q(s);
-        if (el) el.value = '';
-      });
+    const skill = `Offers: ${offeredSkill} | Wants: ${desiredSkill}`;
+    const payload = { title, author, skill, description: "", contact };
+
+    try {
+      const saved = await createPost(payload);
+      postsList.prepend(createPostRow(saved));
+      createStatus.textContent = "Post created!";
+
+      ["#postTitle", "#postAuthor", "#postDesired", "#postOffered", "#postContact"]
+        .forEach(sel => {
+          const el = $(sel);
+          if (el) el.value = "";
+        });
+    } catch (err) {
+      createStatus.textContent = err.message || "Failed to create post.";
+    }
   });
 }
 
-//init
-function init() {
+// initialization
+
+async function init() {
   setupLogin();
   setupCreate();
-  //show login first if not logged in
-  overlay.style.display = 'flex';
+  await refreshMe();
 }
 
-if (document.readyState === 'loading')
-  document.addEventListener('DOMContentLoaded', init);
-else
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
   init();
+}
