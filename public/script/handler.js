@@ -1,182 +1,159 @@
-console.log("manage page handler.js loaded");
+console.log("public index handler loaded");
 
-function q(s, p = document) {
-  return p.querySelector(s);
+const postsContainer = document.getElementById("posts");
+const contactBox     = document.getElementById("contactBox");
+const prevBtn        = document.getElementById("prev");
+const nextBtn        = document.getElementById("next");
+const searchInput    = document.getElementById("search");
+
+let allPosts = [];
+let visiblePosts = [];
+let currentSelectedIndex = -1;
+
+// notes from backend 
+async function fetchNotes() {
+  try {
+    const res = await fetch("/notes");
+    if (!res.ok) {
+      console.error("Failed to load posts:", res.status);
+      return [];
+    }
+    const notes = await res.json();
+
+    // map note schema to post object
+    return notes.map(n => ({
+      id: n._id,
+      title: n.title || "Untitled post",
+      author: n.author || "Unknown",
+      skill: n.skill || "",
+      description: n.description || "",
+      contact: n.contact || ""
+    }));
+  } catch (err) {
+    console.error("Error loading posts", err);
+    return [];
+  }
 }
 
-// login elements
-const overlay = q("#loginOverlay");
-const err = q("#loginError");
-const loginBtn = q("#loginBtn");
-const signupLink = q("#signupLink");
+// render helpers
 
-let loggedIn = false;
-let registeredUsers = { local: "local" };
+function createPostCard(post, index) {
+  const btn = document.createElement("button");
+  btn.className = "post-card";
+  btn.type = "button";
+  btn.dataset.index = index;
+  btn.dataset.contact = post.contact || "";
 
-// backend hooks 
-async function fetchPosts() {
-  const res = await fetch("/notes");
-  if (!res.ok) throw new Error("Failed to fetch notes");
-  const notes = await res.json();
-  return notes.map((n) => ({
-    id: n._id,
-    title: n.title,
-    author: n.author,
-    offeredSkill: n.skill,
-    desiredSkill: n.skill,
-    contact: n.contact,
-  }));
-}
-
-async function createPost(p) {
-  const combinedSkill = [p.offeredSkill, p.desiredSkill]
-    .filter(Boolean)
-    .join(" for ");
-
-  const body = {
-    title: p.title,
-    author: p.author,
-    skill: combinedSkill,
-    description: "—",
-    contact: p.contact,
-  };
-
-  const res = await fetch("/notes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error("Failed to create note");
-  const created = await res.json();
-
-  return {
-    id: created._id,
-    title: created.title,
-    author: created.author,
-    offeredSkill: created.skill,
-    contact: created.contact,
-  };
-}
-
-async function deletePost(id) {
-  const res = await fetch(`/notes/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Failed to delete note");
-  return true;
-}
-
-// UI rendering
-function addPost(p) {
-  const list = q("#managePostsList");
-  const row = document.createElement("div");
-  row.className = "post-row";
-  row.innerHTML = `
-    <div>
-      <strong>${p.title}</strong><br>
-      <small>By ${p.author || "Unknown"}</small><br>
-      <small>${p.offeredSkill || "—"}</small>
-    </div>
-    <button class="danger-btn" data-id="${p.id}">Delete</button>
+  btn.innerHTML = `
+    <div class="post-title">${escapeHtml(post.title)}</div>
+    <p class="post-author">${escapeHtml("By " + post.author)}</p>
+    <p class="post-skills">${escapeHtml(post.skill)}</p>
+    <p class="post-desc">${escapeHtml(post.description)}</p>
   `;
 
-  // delete button
-  row.querySelector("button").addEventListener("click", async () => {
-    if (!confirm("Delete this post?")) return;
-    await deletePost(p.id);
-    row.remove();
-  });
+  btn.addEventListener("click", () => selectPost(index));
 
-  list.prepend(row);
+  return btn;
 }
 
-function renderPosts(arr) {
-  q("#managePostsList").innerHTML = "";
-  arr.forEach(addPost);
-}
+function renderPosts(list) {
+  postsContainer.innerHTML = "";
 
-// login/signup
-async function login(u, p) {
-  return registeredUsers[u] === p;
-}
-async function signup(u, p) {
-  if (registeredUsers[u]) {
-    err.textContent = "Username already exists.";
-    return false;
+  if (!list.length) {
+    const empty = document.createElement("div");
+    empty.textContent = "No posts yet. Be the first to share a skill on the Manage Posts page.";
+    empty.style.gridColumn = "1 / -1";
+    postsContainer.appendChild(empty);
+    contactBox.value = "";
+    currentSelectedIndex = -1;
+    return;
   }
-  registeredUsers[u] = p;
-  return true;
+
+  list.forEach((post, i) => {
+    const card = createPostCard(post, i);
+    postsContainer.appendChild(card);
+  });
+
+  // auto-select first post
+  selectPost(0);
 }
 
-function setupLogin() {
-  loginBtn.addEventListener("click", async () => {
-    const u = q("#loginUser").value.trim();
-    const p = q("#loginPass").value.trim();
-    if (await login(u, p)) {
-      loggedIn = true;
-      overlay.style.display = "none";
-      renderPosts(await fetchPosts());
+// contact box
+
+function selectPost(index) {
+  if (index < 0 || index >= visiblePosts.length) return;
+
+  currentSelectedIndex = index;
+
+  // visual state
+  document.querySelectorAll(".post-card").forEach((el, i) => {
+    if (i === index) {
+      el.classList.add("is-removed");
+      el.disabled = true;
     } else {
-      err.textContent = "Invalid credentials.";
+      el.classList.remove("is-removed");
+      el.disabled = false;
     }
   });
 
-  q("#loginPass").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") loginBtn.click();
-  });
-
-  signupLink.addEventListener("click", async (e) => {
-    e.preventDefault();
-    const u = q("#loginUser").value.trim();
-    const p = q("#loginPass").value.trim();
-    if (!u || !p) {
-      err.textContent = "Enter a username and password to sign up.";
-      return;
-    }
-    if (await signup(u, p)) {
-      err.textContent = "Account created! You can now log in.";
-    }
-  });
+  const post = visiblePosts[index];
+  contactBox.value = post.contact
+    ? `Contact: ${post.contact}`
+    : "No contact info provided.";
 }
 
-// create post
-function setupCreate() {
-  q("#createPostBtn").addEventListener("click", async () => {
-    if (!loggedIn) {
-      overlay.style.display = "flex";
-      err.textContent = "Please log in first.";
-      return;
-    }
+// Prev / Next navigation 
 
-    const post = {
-      title: q("#postTitle").value.trim(),
-      author: q("#postAuthor").value.trim(),
-      desiredSkill: q("#postDesired").value.trim(),
-      offeredSkill: q("#postOffered").value.trim(),
-      contact: q("#postContact").value.trim(),
-    };
-
-    const st = q("#createStatus");
-    if (!post.title) {
-      st.textContent = "Title required.";
-      return;
-    }
-
-    const created = await createPost(post);
-    addPost(created);
-    st.textContent = "Post created successfully!";
-
-    ["#postTitle", "#postAuthor", "#postDesired", "#postOffered", "#postContact"]
-    .forEach(
-      (s) => (q(s).value = "")
-    );
-  });
+function selectNext(delta) {
+  if (!visiblePosts.length) return;
+  if (currentSelectedIndex === -1) {
+    selectPost(0);
+    return;
+  }
+  let idx = (currentSelectedIndex + delta + visiblePosts.length) % visiblePosts.length;
+  selectPost(idx);
 }
 
-// init
-function init() {
-  setupLogin();
-  setupCreate();
-  overlay.style.display = "flex";
+// Search filter 
+
+function applySearch() {
+  const q = (searchInput.value || "").trim().toLowerCase();
+  if (!q) {
+    visiblePosts = [...allPosts];
+  } else {
+    visiblePosts = allPosts.filter(p => {
+      const text = `${p.title} ${p.author} ${p.skill} ${p.description}`.toLowerCase();
+      return text.includes(q);
+    });
+  }
+  renderPosts(visiblePosts);
 }
-if (document.readyState === "loading")
+
+// Utility 
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Init 
+
+async function init() {
+  allPosts = await fetchNotes();
+  visiblePosts = [...allPosts];
+  renderPosts(visiblePosts);
+
+  prevBtn.addEventListener("click", () => selectNext(-1));
+  nextBtn.addEventListener("click", () => selectNext(1));
+
+  searchInput.addEventListener("input", () => applySearch());
+}
+
+if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", init);
-else init();
+} else {
+  init();
+}
