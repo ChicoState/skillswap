@@ -176,12 +176,17 @@ function setupCreate() {
 
     createStatus.textContent = "";
 
+    // front-end validation
     if (!title || !author || !desiredSkill || !offeredSkill || !contact) {
       createStatus.textContent = "All fields are required.";
       return;
     }
 
     const skill = `Offers: ${offeredSkill} | Wants: ${desiredSkill}`;
+    const description =
+      `${author} offers ${offeredSkill} and is looking for ${desiredSkill}. ` +
+      `Contact: ${contact}`;
+
     const payload = { title, author, skill, description, contact };
 
     try {
@@ -195,6 +200,7 @@ function setupCreate() {
           if (el) el.value = "";
         });
     } catch (err) {
+      console.error(err);
       createStatus.textContent = err.message || "Failed to create post.";
     }
   });

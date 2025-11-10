@@ -140,7 +140,7 @@ app.get("/notes", async (req, res) => {
 app.post("/notes", requireAuth, async (req, res) => {
   try {
     const { title, author, skill, description, contact } = req.body || {};
-    if (!title || !author || !skill || !contact) {
+    if (!title || !author || !skill || !description || !contact) {
       return res.status(400).json({ error: "All fields are required." });
     }
     const note = await Note.create({
