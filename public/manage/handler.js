@@ -176,16 +176,13 @@ function setupCreate() {
 
     createStatus.textContent = "";
 
-     // debug log so I can see what the browser thinks is in the fields
-    console.log({ title, author, desiredSkill, offeredSkill, contact });
-
     if (!title || !author || !desiredSkill || !offeredSkill || !contact) {
       createStatus.textContent = "All fields are required.";
       return;
     }
 
     const skill = `Offers: ${offeredSkill} | Wants: ${desiredSkill}`;
-    const payload = { title, author, skill, description: "", contact };
+    const payload = { title, author, skill, description, contact };
 
     try {
       const saved = await createPost(payload);
