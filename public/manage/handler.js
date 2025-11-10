@@ -2,23 +2,26 @@ import { apiSignup, apiLogin, apiLogout, apiMe } from "../script/auth.js";
 
 console.log("manage page handler.js loaded");
 
+// tiny helper
 const $ = (sel, scope = document) => scope.querySelector(sel);
 
-// DOM refs
-const loginOverlay = $("#loginOverlay");
-const loginUserInput = $("#loginUser");
-const loginPassInput = $("#loginPass");
-const loginBtn = $("#loginBtn");
-const signupLink = $("#signupLink");
-const loginError = $("#loginError");
+// refs
+const loginOverlay    = $("#loginOverlay");
+const loginUserInput  = $("#loginUser");
+const loginPassInput  = $("#loginPass");
+const loginBtn        = $("#loginBtn");
+const signupLink      = $("#signupLink");
+const loginError      = $("#loginError");
 
-const createStatus = $("#createStatus");
-const postsList = $("#managePostsList");
-const createPostBtn = $("#createPostBtn");
+const whoamiEl        = $("#whoami");        // MAY be null
+const createStatus    = $("#createStatus");
+const postsList       = $("#managePostsList");
+const createPostBtn   = $("#createPostBtn");
 
 let currentUser = null;
 
-// api wraps for notes
+// authorization helpers (already implemented on server) 
+
 async function fetchPosts() {
   const res = await fetch("/notes", { credentials: "include" });
   if (!res.ok) return [];
@@ -48,14 +51,17 @@ async function deletePost(id) {
 }
 
 // ui helpers
+
 function renderWhoAmI() {
-  if (!whoami) return;
-  whoami.textContent = currentUser
-    ? `Logged in as: ${currentUser.username}`
-    : "Not logged in.";
+  if (!whoamiEl) return; // safe if element not present
+  if (currentUser) {
+    whoamiEl.textContent = `Logged in as: ${currentUser.username}`;
+  } else {
+    whoamiEl.textContent = "";
+  }
 }
 
-function createPostRow(note) {
+function makePostRow(note) {
   const row = document.createElement("div");
   row.className = "post-row";
   row.dataset.id = note._id;
@@ -70,13 +76,13 @@ function createPostRow(note) {
     <button class="danger-btn">Delete</button>
   `;
 
-  const btn = row.querySelector(".danger-btn");
-  btn.addEventListener("click", async () => {
+  const delBtn = row.querySelector(".danger-btn");
+  delBtn.addEventListener("click", async () => {
     try {
       await deletePost(note._id);
       row.remove();
     } catch (err) {
-      alert(err.message || "Failed to delete");
+      alert(err.message || "Failed to delete post");
     }
   });
 
@@ -86,9 +92,7 @@ function createPostRow(note) {
 async function renderPosts() {
   postsList.innerHTML = "";
   const notes = await fetchPosts();
-  notes.forEach(n => {
-    postsList.prepend(createPostRow(n));
-  });
+  notes.forEach(n => postsList.appendChild(makePostRow(n)));
 }
 
 // authorization workflow
@@ -99,7 +103,9 @@ async function refreshMe() {
   } catch {
     currentUser = null;
   }
+
   renderWhoAmI();
+
   if (currentUser) {
     loginOverlay.style.display = "none";
     await renderPosts();
@@ -152,7 +158,7 @@ function setupLogin() {
   });
 }
 
-// post creation workflow
+// create post
 
 function setupCreate() {
   createPostBtn.addEventListener("click", async () => {
@@ -162,11 +168,11 @@ function setupCreate() {
       return;
     }
 
-    const title = $("#postTitle").value.trim();
-    const author = $("#postAuthor").value.trim();
+    const title        = $("#postTitle").value.trim();
+    const author       = $("#postAuthor").value.trim();
     const desiredSkill = $("#postDesired").value.trim();
     const offeredSkill = $("#postOffered").value.trim();
-    const contact = $("#postContact").value.trim();
+    const contact      = $("#postContact").value.trim();
 
     createStatus.textContent = "";
 
@@ -180,7 +186,7 @@ function setupCreate() {
 
     try {
       const saved = await createPost(payload);
-      postsList.prepend(createPostRow(saved));
+      postsList.prepend(makePostRow(saved));
       createStatus.textContent = "Post created!";
 
       ["#postTitle", "#postAuthor", "#postDesired", "#postOffered", "#postContact"]
@@ -194,7 +200,7 @@ function setupCreate() {
   });
 }
 
-// initialization
+// initialize
 
 async function init() {
   setupLogin();
