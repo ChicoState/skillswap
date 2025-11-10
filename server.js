@@ -101,34 +101,53 @@ function requireAuth(req, res, next) {
 }
 
 // routes
-// POST /auth/signup { username, password }
+// POST /auth/signup
 app.post("/auth/signup", async (req, res) => {
-  const { username, password } = req.body || {};
-  if (!username || !password) return res.status(400).json({ error: "username and password required" });
-  if (password.length < 6) return res.status(400).json({ error: "password must be at least 6 chars" });
+  try {
+    const { username, password } = req.body || {};
+    if (!username || !password) {
+      return res.status(400).json({ error: "username and password required" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: "password must be at least 6 chars" });
+    }
 
-  const existing = await User.findOne({ username });
-  if (existing) return res.status(409).json({ error: "username already taken" });
+    const existing = await User.findOne({ username });
+    if (existing) {
+      return res.status(409).json({ error: "username already taken" });
+    }
 
-  const passwordHash = await bcrypt.hash(password, 12);
-  const user = await User.create({ username, passwordHash });
-  setAuthCookie(res, { id: user._id, username: user.username });
-  res.status(201).json({ id: user._id, username: user.username });
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await User.create({ username, passwordHash });
+
+    setAuthCookie(res, { id: user._id, username: user.username });
+    res.status(201).json({ id: user._id, username: user.username });
+  } catch (err) {
+    console.error("signup error", err);
+    res.status(500).json({ error: "Signup failed" });
+  }
 });
 
-// POST /auth/login { username, password }
+// POST /auth/login
 app.post("/auth/login", async (req, res) => {
-  const { username, password } = req.body || {};
-  if (!username || !password) return res.status(400).json({ error: "username and password required" });
+  try {
+    const { username, password } = req.body || {};
+    if (!username || !password) {
+      return res.status(400).json({ error: "username and password required" });
+    }
 
-  const user = await User.findOne({ username });
-  if (!user) return res.status(401).json({ error: "invalid credentials" });
+    const user = await User.findOne({ username });
+    if (!user) return res.status(401).json({ error: "invalid credentials" });
 
-  const ok = await bcrypt.compare(password, user.passwordHash);
-  if (!ok) return res.status(401).json({ error: "invalid credentials" });
+    const ok = await bcrypt.compare(password, user.passwordHash);
+    if (!ok) return res.status(401).json({ error: "invalid credentials" });
 
-  setAuthCookie(res, { id: user._id, username: user.username });
-  res.json({ id: user._id, username: user.username });
+    setAuthCookie(res, { id: user._id, username: user.username });
+    res.json({ id: user._id, username: user.username });
+  } catch (err) {
+    console.error("login error", err);
+    res.status(500).json({ error: "Login failed" });
+  }
 });
 
 // POST /auth/logout
@@ -137,7 +156,14 @@ app.post("/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-// GET /auth/me  -> returns current user if logged in
-app.get("/auth/me", requireAuth, async (req, res) => {
-  res.json({ id: req.user.id, username: req.user.username });
-})
+// GET /auth/me
+app.get("/auth/me", (req, res) => {
+  const token = req.cookies?.auth;
+  if (!token) return res.status(200).json(null);
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    res.json({ id: decoded.id, username: decoded.username });
+  } catch {
+    res.status(200).json(null);
+  }
+});

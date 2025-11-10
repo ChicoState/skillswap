@@ -1,47 +1,201 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Skill Swap – Manage Posts</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Skill Swap</title>
   <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<style>
+  body {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 400;
+    color: var(--fg);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 0 16px 40px;
+  }
+  /* --- Top Bar pinned to very top --- */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    border-bottom: var(--border);
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 22px;
+    box-sizing: border-box;
+    z-index: 1000;
+  }
+  .logo {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .link-btn {
+    background: transparent;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: opacity 0.15s ease;
+    padding: 4px 8px;
+  }
+  .link-btn:hover { opacity: 0.7; }
+  .solid-btn {
+    background: #000;
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    font-weight: 700;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+  .solid-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+  :root{
+    --radius: 16px;
+    --border: 2px solid #222;
+    --pad: 14px;
+    --fg: #111;
+    --bg: #FAFAFA;
+  }
+  *{box-sizing:border-box}
+  :where(html, body, input, button, textarea, select, label, h1, h2, h3, h4, h5, h6, p, span, a) {
+    font-family: 'Patrick Hand', system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
+  }
+  /* Base body layout and sensible default weight for the hand-written font */
+  body{
+    margin:0; font-size:16px; line-height:1.4; font-weight:400;
+    color:var(--fg); background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; gap:18px; padding:28px 16px 40px;
+  }
+  h1{margin:0 0 6px; font-weight:800; letter-spacing:.5px}
+  .searchbar{
+    width:min(1100px, 95vw);
+    height:50px;
+    display:flex; gap:10px; align-items:center;
+    border:var(--border); border-radius:16px; padding:10px 14px;
+    background:#fff;
+  }
+  .searchbar input{
+    border:none; outline:none; flex:1 1 auto; font-size:18px; padding:6px 4px;
+  }
+  .posts{
+    width:min(1100px, 95vw);
+    display:grid; grid-template-columns: repeat(3, 1fr);
+    gap:18px;
+  }
+  .post-card{
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    gap:8px;
+    text-align:left;
+    width:100%;
+    min-height:250px;
+    background:#fff; border:var(--border); border-radius:16px;
+    padding:var(--pad);
+    cursor:pointer;
+    transition:transform .06s ease, box-shadow .12s ease;
+  }
+  .post-card:focus-visible{outline:3px solid #9FD0FF; outline-offset:2px}
+  .post-card:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
+  .nav-btn:hover{transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,0,0,.08)}
+  .post-title{
+    text-align:center;
+    font-weight:700;
+    font-size: large;
+    margin:0 0 0;
+    padding:0px 0px 8px;
+    border-bottom:1px dashed #aaa;
+  }
+  .post-author{color:#222; margin:0 0 6px}
+  .post-skills{color:#222; margin:0 0 6px}
+  .post-desc{color:#333; margin:0 0 6px}
+  .post-card.is-removed{
+    filter:grayscale(1);
+    opacity:.35;
+    pointer-events:none;
+    box-shadow:none;
+  }
+  .contact-row{
+    width:min(1100px, 95vw);
+    display:grid; grid-template-columns: 70px 1fr 70px; gap:16px; align-items:center;
+  }
+  .nav-btn{
+    height:110px; border:var(--border); border-radius:16px; background:#fff; cursor:pointer;
+    font-size:28px; line-height:1; display:flex; align-items:center; justify-content:center;
+  }
+  .contact{
+    border:var(--border); border-radius:16px;
+    display:flex; flex-direction:column;
+  }
+  .contact-header{
+    font-weight:700; padding:12px 14px; border-bottom:1px dashed #aaa; font-size: large;
+  }
+  .contact textarea{
+    border:0; resize:none; min-height:40px; padding:5px 10px; font:inherit; outline:none;
+    background: transparent;
+  }
+</style>
 </head>
 <body>
+<div style="height:40px;"></div>
 <header class="topbar">
-  <div class="logo" onclick="window.location.href='../index.html'">SkillSwap</div>
-  <button class="link-btn" onclick="window.location.href='../index.html'">Back</button>
-</header>
-
-<div class="login-overlay" id="loginOverlay">
-  <div class="login-box">
-    <h2 style="margin:0;">Login required</h2>
-    <div id="loginError" class="error-msg"></div>
-    <input id="loginUser" placeholder="Username">
-    <input id="loginPass" type="password" placeholder="Password">
-    <button id="loginBtn">Login</button>
-    <p class="signup-note">Don’t have an account? <a href="#" id="signupLink">Sign up</a></p>
+  <div class="logo">SkillSwap</div>
+  <div class="actions">
+    <button class="link-btn" onclick="window.location.href='manage/index.html'">Manage Posts</button>
+    <button class="solid-btn">Account</button>
   </div>
-</div>
-
-<main>
-  <section class="panel">
-    <h3>Create Post</h3>
-    <input id="postTitle" placeholder="Title">
-    <input id="postAuthor" placeholder="Your Name">
-    <input id="postDesired" placeholder="Desired Skill">
-    <input id="postOffered" placeholder="Your Offered Skill">
-    <textarea id="postContact" placeholder="Contact Info (Discord, Email, Phone…)"></textarea>
-    <button class="btn-primary" id="createPostBtn">Create Post</button>
-    <p id="createStatus"></p>
-  </section>
-
-  <section class="panel" style="margin-top:20px;">
-    <h3>Your Posts</h3>
-    <div id="managePostsList"></div>
-  </section>
-</main>
-
-<script type="module" src="./handler.js"></script>
+</header>
+<label class="searchbar" aria-label="Search posts">
+  <span style="font-weight:800; margin-right:6px;">:mag:︎</span>
+  <input id="search" type="search" placeholder="" />
+</label>
+<section class="posts" id="posts">
+  <button class="post-card" id="post1" data-contact="Email: user1@example.com | Phone: 555-1234">
+    <div class="post-title">Post 1 Title</div>
+    <p class="post-author">post 1 poster name</p>
+    <p class="post-skills">post 1 desired and offered</p>
+    <p class="post-desc">post 1 location</p>
+  </button>
+  <button class="post-card" id="post2" data-contact="Discord: user2#2345 | Email: user2@example.com">
+    <div class="post-title">Post 2 Title</div>
+    <p class="post-author">post 2 poster name</p>
+    <p class="post-skills">post 2 desired and offered</p>
+    <p class="post-desc">post 2 location</p>
+  </button>
+  <button class="post-card" id="post3" data-contact="Instagram: @user3 | Email: user3@example.com">
+    <div class="post-title">Post 3 Title</div>
+    <p class="post-author">post 3 poster name</p>
+    <p class="post-skills">post 3 desired and offered</p>
+    <p class="post-desc">post 3 location</p>
+  </button>
+</section>
+<section class="contact-row" aria-label="Contact and navigation">
+  <button class="nav-btn" id="prev" aria-label="Previous">⟵</button>
+  <div class="contact">
+    <div class="contact-header">Contact Info</div>
+    <textarea id="contactBox" readonly placeholder="Click a post to see contact info"></textarea>
+  </div>
+  <button class="nav-btn" id="next" aria-label="Next">⟶</button>
+</section>
+<script type="module" src="./script/handler.js"></script>
 </body>
-</html>
+</html> 
