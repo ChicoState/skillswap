@@ -182,7 +182,7 @@ function setupCreate() {
       return;
     }
 
-    const skill = `Offers: ${offeredSkill} | Wants: ${desiredSkill}`;
+    const skill = `Offers: ${offeredSkill},  Wants: ${desiredSkill}`;
     const description =
       `${author} offers ${offeredSkill} and is looking for ${desiredSkill}. ` +
       `Contact: ${contact}`;
