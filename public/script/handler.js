@@ -23,6 +23,7 @@ async function fetchPosts() {
     title: n.title,
     author: n.author,
     offeredSkill: n.skill,
+    desiredSkill: n.skill,
     contact: n.contact,
   }));
 }
