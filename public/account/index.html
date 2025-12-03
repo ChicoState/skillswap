@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>SkillSwap – Account</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="/style.css" />
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="logo" onclick="window.location.href='/'">SkillSwap</div>
+            <div class="topbar-actions">
+                <button class="link-btn" id="viewProfileBtn" disabled>
+                    View Preview
+                </button>
+            </div>
+        </header>
+
+        <div class="login-overlay" id="loginOverlay">
+            <div class="login-box">
+                <h2 id="loginHeading" style="margin: 0">Login required</h2>
+                <div id="loginError" class="error-msg"></div>
+                <input id="loginUser" placeholder="Username" />
+                <input id="loginPass" type="password" placeholder="Password" />
+                <button id="loginBtn">Login</button>
+                <p class="signup-note">
+                    <span id="authPrompt">Don't have an account?</span>
+                    <a href="#" id="signupLink">Sign up</a>
+                </p>
+            </div>
+        </div>
+
+        <main class="account-main">
+            <div class="account-header">
+                <h2 class="account-username" id="profileUsername">@loading</h2>
+                <button
+                    class="link-btn logout-btn"
+                    id="logoutBtn"
+                    type="button"
+                    hidden
+                >
+                    Log out
+                </button>
+            </div>
+            <section class="panel admin-panel" id="adminPanel" hidden>
+                <h2>Admin Controls</h2>
+                <p class="admin-note">
+                    Signed in as <strong>admin</strong>. These actions affect
+                    all users.
+                </p>
+                <div class="admin-actions">
+                    <button
+                        class="danger-btn admin-action-btn"
+                        id="purgePostsBtn"
+                        type="button"
+                    >
+                        Delete all posts
+                    </button>
+                    <button
+                        class="btn-secondary admin-action-btn"
+                        id="adminPostsReloadBtn"
+                        type="button"
+                    >
+                        Refresh post list
+                    </button>
+                </div>
+                <p class="status-text" id="adminStatus"></p>
+                <div class="admin-posts">
+                    <div class="admin-posts-header">
+                        <h3>All posts</h3>
+                        <span id="adminPostsCount">0</span>
+                    </div>
+                    <p id="adminPostsEmpty" class="list-empty">
+                        No posts available.
+                    </p>
+                    <div class="admin-posts-list" id="adminPostsList"></div>
+                </div>
+            </section>
+            <section
+                class="panel profile-card"
+                id="profilePanel"
+                data-user-panel="true"
+            >
+                <div class="profile-media">
+                    <img
+                        id="profileImagePreview"
+                        class="profile-photo"
+                        src="/account/default.svg"
+                        alt="Profile preview"
+                    />
+                    <div></div>
+                </div>
+                <form id="profileForm" class="profile-form">
+                    <label for="displayName">Display name</label>
+                    <input id="displayName" placeholder="Display name" />
+
+                    <label for="profileImageInput">Profile picture URL</label>
+                    <input
+                        id="profileImageInput"
+                        placeholder="https://example.com/me.png"
+                    />
+                    <p class="skills-hint">
+                        Leave blank to use the default avatar or paste any image
+                        URL.
+                    </p>
+
+                    <label for="profileBio">Bio</label>
+                    <textarea
+                        id="profileBio"
+                        placeholder="Tell the community about yourself"
+                    ></textarea>
+
+                    <label for="skillsInput">Skills</label>
+                    <input
+                        id="skillsInput"
+                        placeholder="Add comma-separated skills"
+                    />
+                    <p class="skills-hint">
+                        Example: Guitar, Piano, Graphic Design
+                    </p>
+
+                    <p class="status-text" id="profileStatus"></p>
+                    <button
+                        class="btn-primary"
+                        id="saveProfileBtn"
+                        type="submit"
+                    >
+                        Save profile
+                    </button>
+                </form>
+            </section>
+
+            <section
+                class="panel create-panel"
+                id="createPanel"
+                data-user-panel="true"
+            >
+                <h2>Create Post</h2>
+                <input id="postTitle" placeholder="Title" />
+                <input id="postDesired" placeholder="Desired skill(s)" />
+                <input id="postOffered" placeholder="Offered skill(s)" />
+                <textarea
+                    id="postDescription"
+                    placeholder="Description (include contact info here)"
+                ></textarea>
+                <input id="postTags" placeholder="Tags (comma separated)" />
+                <p class="skills-hint">
+                    Posts automatically link to your profile; include contact
+                    details in the description.
+                </p>
+                <p class="status-text" id="createStatus"></p>
+                <button class="btn-primary" id="createPostBtn" type="button">
+                    Create post
+                </button>
+            </section>
+
+            <section
+                class="panel posts-panel"
+                id="postsPanel"
+                data-user-panel="true"
+            >
+                <h2>Your Posts</h2>
+                <p id="postsEmpty" class="list-empty">No posts yet.</p>
+                <div class="posts-list" id="managePostsList"></div>
+            </section>
+        </main>
+
+        <script type="module" src="/account/handler.js"></script>
+    </body>
+</html>

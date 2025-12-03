@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Skill Swap</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="/style.css" />
+    </head>
+    <body class="page-home">
+        <div class="topbar-spacer" aria-hidden="true"></div>
+        <header class="topbar">
+            <div class="logo">SkillSwap</div>
+            <div class="actions">
+                <button
+                    class="solid-btn"
+                    onclick="window.location.href='./account/index.html'"
+                >
+                    Manage Profile
+                </button>
+            </div>
+        </header>
+        <label class="searchbar" aria-label="Search posts">
+            <span style="font-weight: 800; margin-right: 6px">🔍︎</span>
+            <input id="search" type="search" placeholder="" />
+        </label>
+        <section class="posts" id="posts">
+            <article
+                class="post-card"
+                id="post1"
+                data-contact="Email: user1@example.com | Phone: 555-1234"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+            >
+                <div class="post-title">Post 1 Title</div>
+                <p class="post-author">
+                    <button class="post-author-link" type="button" disabled>
+                        By SkillSwap member
+                    </button>
+                </p>
+                <p class="post-skills">post 1 desired and offered</p>
+                <p class="post-desc">post 1 location</p>
+            </article>
+            <article
+                class="post-card"
+                id="post2"
+                data-contact="Discord: user2#2345 | Email: user2@example.com"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+            >
+                <div class="post-title">Post 2 Title</div>
+                <p class="post-author">
+                    <button class="post-author-link" type="button" disabled>
+                        By SkillSwap member
+                    </button>
+                </p>
+                <p class="post-skills">post 2 desired and offered</p>
+                <p class="post-desc">post 2 location</p>
+            </article>
+            <article
+                class="post-card"
+                id="post3"
+                data-contact="Instagram: @user3 | Email: user3@example.com"
+                role="button"
+                tabindex="0"
+                aria-pressed="false"
+            >
+                <div class="post-title">Post 3 Title</div>
+                <p class="post-author">
+                    <button class="post-author-link" type="button" disabled>
+                        By SkillSwap member
+                    </button>
+                </p>
+                <p class="post-skills">post 3 desired and offered</p>
+                <p class="post-desc">post 3 location</p>
+            </article>
+        </section>
+        <section class="nav-row" aria-label="Post navigation">
+            <button class="nav-btn" id="prev" aria-label="Previous">
+                ⟵ Previous
+            </button>
+            <button class="nav-btn" id="next" aria-label="Next">Next ⟶</button>
+        </section>
+        <script type="module" src="./handler.js"></script>
+    </body>
+</html>
