@@ -59,6 +59,21 @@ function parseTagsInput(value) {
   return parts.map((item) => item.trim()).filter(Boolean);
 }
 
+function normalizeDifficulty(value) {
+  const raw = (value ?? "").toString().trim().toLowerCase();
+  if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+  if (["easy"].includes(raw)) return "beginner";
+  if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+  return "intermediate";
+}
+
+function formatDifficultyLabel(value) {
+  const normalized = normalizeDifficulty(value);
+  if (normalized === "beginner") return "Beginner";
+  if (normalized === "hard") return "Hard";
+  return "Intermediate";
+}
+
 function setStatus(el, message, state = "") {
   if (!el) return;
   el.textContent = message;
@@ -123,6 +138,7 @@ function buildPayload(p) {
     desiredSkills: desired,
     description: contactInfo,
     tags: parseTagsInput(p.tags),
+    difficulty: normalizeDifficulty(p.difficulty),
     // Legacy fields to keep backward compatibility with older backend expectations.
     skill: legacySkill,
     contact: contactInfo,
@@ -311,6 +327,7 @@ function addPostRow(note) {
   const offered = note.offeredSkills || splitSkill[0] || "";
   const wants = note.desiredSkills || splitSkill[1] || "";
   const description = note.description || note.contact || "";
+  const difficulty = formatDifficultyLabel(note.difficulty);
   const tags =
     Array.isArray(note.tags) && note.tags.length
       ? `Tags: ${note.tags.join(", ")}`
@@ -320,6 +337,7 @@ function addPostRow(note) {
       <strong>${note.title || "Untitled"}</strong><br>
       <small>Offers: ${offered || "?"}</small><br>
       <small>Wants: ${wants || "?"}</small><br>
+      <small>Level: ${difficulty}</small><br>
       <small>${description}</small><br>
       <small>${tags}</small>
     </div>
@@ -492,6 +510,7 @@ function setupCreatePost() {
       offeredSkills: q("#postOffered")?.value.trim() || "",
       description: q("#postDescription")?.value.trim() || "",
       tags: parseTagsInput(q("#postTags")?.value || ""),
+      difficulty: normalizeDifficulty(q("#postDifficulty")?.value || ""),
     };
 
     // Minimal frontend validation; backend will coerce further.
@@ -526,6 +545,8 @@ function setupCreatePost() {
         const field = q(sel);
         if (field) field.value = "";
       });
+      const diffSelect = q("#postDifficulty");
+      if (diffSelect) diffSelect.value = "intermediate";
     } catch (err) {
       console.error("Create post failed", err);
       setStatus(createStatus, err.message || "Failed to create post.", "error");

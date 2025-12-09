@@ -23,9 +23,17 @@ export default class LandingPageController {
     this.filteredCache = [];
     this.selectedCard = null;
     this.activeTags = [];
+    this.activeDifficulty = null;
     this.pollHandle = null;
     this.heroCard = null;
     this.heroDismissed = false;
+    this.loadingMore = null;
+    this.prefetchThreshold =
+      options.prefetchThreshold ?? Math.max(this.batchSize * 5, 30);
+    this.prefetchAmount = options.prefetchAmount ?? this.batchSize * 4;
+    this.nearEndPadding = options.nearEndPadding ?? 320;
+    this.sentinel = null;
+    this.sentinelObserver = null;
   }
 
   async init() {
@@ -34,16 +42,79 @@ export default class LandingPageController {
 
   setScroller(el) {
     this.scroller = el || null;
+    this.setupSentinelObserver();
   }
 
   async hydratePosts() {
     try {
-      await this.postController.LoadPosts();
+      await this.postController.LoadPosts({
+        difficulty: this.activeDifficulty || "",
+        tags: this.activeTags
+          .map((tag) => this.normalizeTag(tag))
+          .filter(Boolean),
+      });
     } catch (err) {
       console.error("Failed to load posts", err);
     }
     this.clearSelection();
     this.renderPosts(true);
+    this.prefetchUpcoming();
+  }
+
+  async loadMorePosts(limitOverride) {
+    if (this.loadingMore) return this.loadingMore;
+    const hasMore =
+      this.postController.HasMore && this.postController.HasMore();
+    if (!hasMore) return false;
+    const controllerLimit =
+      Number(this.postController.limit) ||
+      this.batchSize ||
+      this.prefetchAmount;
+    const limit =
+      limitOverride ??
+      Math.max(this.prefetchAmount, this.batchSize, controllerLimit);
+    const offset = this.postController.GetPosts().length;
+    const query = this.postController.GetTitleQuery()
+      ? ""
+      : this.postController.GetQuery();
+    const title = this.postController.GetTitleQuery();
+    const tags = this.activeTags
+      .map((tag) => this.normalizeTag(tag))
+      .filter(Boolean);
+    const previousCount = this.postController.GetPosts().length;
+    const loadPromise = (async () => {
+      try {
+        await this.postController.LoadPosts({
+          append: true,
+          query,
+          title,
+          difficulty: this.activeDifficulty || "",
+          tags,
+          limit,
+          offset,
+        });
+        this.filteredCache = this.getFilteredPosts();
+        return this.postController.GetPosts().length > previousCount;
+      } catch (err) {
+        console.error("Failed to fetch more posts", err);
+        return false;
+      } finally {
+        this.loadingMore = null;
+      }
+    })();
+    this.loadingMore = loadPromise;
+    return loadPromise;
+  }
+
+  async prefetchUpcoming(force = false) {
+    if (this.loadingMore) return this.loadingMore;
+    const remaining = this.filteredCache.length - this.visibleCount;
+    const shouldPrefetch =
+      force ||
+      remaining <= this.prefetchThreshold ||
+      this.filteredCache.length === 0;
+    if (!shouldPrefetch) return false;
+    return this.loadMorePosts();
   }
 
   async goPrevious() {
@@ -69,38 +140,43 @@ export default class LandingPageController {
     const el = scroller || this.getScroller();
     if (!el) return;
     this.maybeRemoveHero(el);
-    const nearEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 140;
-    if (!nearEnd) return;
-    let fetched = false;
-    if (
-      this.visibleCount >= this.filteredCache.length &&
-      this.postController.HasMore &&
-      this.postController.HasMore()
+    const track = this.getTrack();
+    const nearEndBuffer = Math.max(
+      this.nearEndPadding,
+      Math.floor(el.clientWidth * 2),
+      1200,
+    );
+    const getContentWidth = () => {
+      if (!track) return el.scrollWidth;
+      const lastCard = track.querySelector(".post-card:last-of-type");
+      if (!lastCard) return el.scrollWidth;
+      return lastCard.offsetLeft + lastCard.offsetWidth;
+    };
+    const isNearEnd = () =>
+      el.scrollLeft + el.clientWidth >= getContentWidth() - nearEndBuffer;
+    const hasLowReserve = () =>
+      this.filteredCache.length - this.visibleCount <= this.prefetchThreshold;
+
+    // Keep a stable number of posts ahead of the viewport.
+    while (
+      this.visibleCount < this.filteredCache.length &&
+      (isNearEnd() || hasLowReserve())
     ) {
-      try {
-        await this.postController.LoadPosts({
-          append: true,
-          query: this.postController.GetTitleQuery()
-            ? ""
-            : this.postController.GetQuery(),
-          title: this.postController.GetTitleQuery(),
-          limit: this.batchSize,
-          offset: this.postController.GetPosts().length,
-        });
-        this.filteredCache = this.getFilteredPosts();
-        fetched = true;
-      } catch (err) {
-        console.error("Failed to fetch more posts", err);
-      }
+      this.appendNextBatch();
     }
-    const appended = this.appendNextBatch();
-    if (appended) {
-      // If content is short, keep filling until we are not near the end.
-      this.maybeAppendMore(el);
-    } else if (fetched) {
-      // After fetch, try once more if we still look short.
-      this.maybeAppendMore(el);
+
+    if (!hasLowReserve()) return;
+
+    const fetched = await this.prefetchUpcoming(true);
+    if (!fetched) return;
+
+    while (
+      this.visibleCount < this.filteredCache.length &&
+      (isNearEnd() || hasLowReserve())
+    ) {
+      this.appendNextBatch();
     }
+    this.fillViewport(el);
   }
 
   async search(term, options = {}) {
@@ -111,6 +187,10 @@ export default class LandingPageController {
       await this.postController.LoadPosts({
         query: titleOnly ? "" : query,
         title: titleOnly ? query : "",
+        difficulty: this.activeDifficulty || "",
+        tags: this.activeTags
+          .map((tag) => this.normalizeTag(tag))
+          .filter(Boolean),
       });
     } catch (err) {
       console.error("Search request failed", err);
@@ -139,16 +219,25 @@ export default class LandingPageController {
     const hasTitle =
       (this.postController.GetTitleQuery() || "").trim().length > 0;
     const hasTags = this.activeTags.length > 0;
-    this.heroDismissed = hasQuery || hasTags || hasTitle;
+    const hasDifficulty = !!this.activeDifficulty;
+    this.heroDismissed = hasQuery || hasTags || hasTitle || hasDifficulty;
+    const scroller = this.getScroller();
+    const approxCardWidth = 332; // card width + gap padding
+    const viewportTarget = scroller?.clientWidth
+      ? Math.ceil((scroller.clientWidth * 1.6) / approxCardWidth)
+      : this.batchSize * 2;
+    const desiredVisible = Math.max(this.batchSize, viewportTarget);
     if (reset) {
-      this.visibleCount = Math.min(filtered.length, this.batchSize);
+      this.visibleCount = Math.min(filtered.length, desiredVisible);
     } else {
       this.visibleCount = Math.min(
-        Math.max(this.visibleCount, this.batchSize),
+        Math.max(this.visibleCount, desiredVisible),
         filtered.length,
       );
     }
     this.renderVisibleCards(reset);
+    this.fillViewport(scroller);
+    this.prefetchUpcoming();
   }
 
   renderVisibleCards(reset = false) {
@@ -164,6 +253,7 @@ export default class LandingPageController {
         track.appendChild(this.getHeroCard());
       }
     }
+    this.ensureSentinel(track);
     const needed = Math.min(this.filteredCache.length, this.visibleCount);
     const existingPostCards = track.querySelectorAll(
       ".post-card:not(.hero-card)",
@@ -180,6 +270,60 @@ export default class LandingPageController {
 
     const scroller = this.getScroller();
     if (scroller) this.maybeRemoveHero(scroller);
+  }
+
+  fillViewport(scroller = this.getScroller()) {
+    if (!scroller) return;
+    let safety = 0;
+    while (
+      scroller.scrollWidth <= scroller.clientWidth * 1.2 &&
+      this.visibleCount < this.filteredCache.length &&
+      safety < 10
+    ) {
+      this.appendNextBatch();
+      safety += 1;
+    }
+  }
+
+  ensureSentinel(track = this.getTrack()) {
+    if (!track) return;
+    if (!this.sentinel) {
+      const sentinel = document.createElement("div");
+      sentinel.className = "post-track-sentinel";
+      sentinel.setAttribute("aria-hidden", "true");
+      sentinel.style.minWidth = "1px";
+      sentinel.style.minHeight = "1px";
+      sentinel.style.flex = "0 0 1px";
+      this.sentinel = sentinel;
+    }
+    if (!track.contains(this.sentinel)) {
+      track.appendChild(this.sentinel);
+    } else if (track.lastChild !== this.sentinel) {
+      track.appendChild(this.sentinel);
+    }
+    this.setupSentinelObserver();
+  }
+
+  setupSentinelObserver() {
+    const scroller = this.getScroller();
+    if (!scroller || !this.sentinel) return;
+    if (this.sentinelObserver) {
+      this.sentinelObserver.disconnect();
+    }
+    this.sentinelObserver = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.some((entry) => entry.isIntersecting);
+        if (hit) {
+          this.maybeAppendMore(scroller);
+        }
+      },
+      {
+        root: scroller,
+        rootMargin: "180% 0px",
+        threshold: 0,
+      },
+    );
+    this.sentinelObserver.observe(this.sentinel);
   }
 
   appendNextBatch() {
@@ -239,6 +383,14 @@ export default class LandingPageController {
     const tags = Array.isArray(post.tags)
       ? post.tags.filter((tag) => !!this.normalizeTag(tag))
       : [];
+    const difficulty =
+      this.normalizeDifficulty(post.difficulty) || "intermediate";
+    const difficultyLabel =
+      difficulty === "beginner"
+        ? "Beginner"
+        : difficulty === "hard"
+          ? "Hard"
+          : "Intermediate";
     return {
       title: post.title || "Untitled swap",
       authorLabel,
@@ -247,6 +399,8 @@ export default class LandingPageController {
       skills: skillsSummary || "Skill details unavailable",
       desc: description || "No additional details provided.",
       tags,
+      difficulty,
+      difficultyLabel,
     };
   }
 
@@ -284,6 +438,8 @@ export default class LandingPageController {
       skills,
       desc,
       tags,
+      difficulty,
+      difficultyLabel,
     },
   ) {
     if (title !== undefined) {
@@ -328,13 +484,19 @@ export default class LandingPageController {
       if (d) d.textContent = desc;
     }
 
-    if (tags !== undefined) {
+    if (tags !== undefined || difficulty !== undefined) {
       const tagWrap = this.safeQuery(".post-tags", card);
       if (tagWrap) {
         tagWrap.innerHTML = "";
         const tagList = Array.isArray(tags)
           ? tags.filter((tag) => !!this.normalizeTag(tag))
           : [];
+        if (difficultyLabel) {
+          const levelChip = document.createElement("span");
+          levelChip.className = "tag-chip tag-chip--level";
+          levelChip.textContent = difficultyLabel;
+          tagWrap.appendChild(levelChip);
+        }
         if (!tagList.length) {
           const placeholder = document.createElement("span");
           placeholder.className = "tag-chip tag-chip--ghost";
@@ -418,7 +580,11 @@ export default class LandingPageController {
     return [...this.activeTags];
   }
 
-  addFilterTag(tag) {
+  getActiveDifficulty() {
+    return this.activeDifficulty;
+  }
+
+  async addFilterTag(tag) {
     const normalized = this.normalizeTag(tag);
     if (!normalized) return false;
     const alreadySelected = this.activeTags.some(
@@ -426,12 +592,11 @@ export default class LandingPageController {
     );
     if (alreadySelected) return false;
     this.activeTags.push(tag.trim());
-    this.clearSelection();
-    this.renderPosts(true);
+    await this.refreshPostsForFilters();
     return true;
   }
 
-  removeFilterTag(tag) {
+  async removeFilterTag(tag) {
     const normalized = this.normalizeTag(tag);
     if (!normalized) return false;
     const next = this.activeTags.filter(
@@ -439,16 +604,32 @@ export default class LandingPageController {
     );
     if (next.length === this.activeTags.length) return false;
     this.activeTags = next;
-    this.clearSelection();
-    this.renderPosts(true);
+    await this.refreshPostsForFilters();
     return true;
   }
 
-  clearFilterTags() {
+  async clearFilterTags() {
     if (!this.activeTags.length) return false;
     this.activeTags = [];
-    this.clearSelection();
-    this.renderPosts(true);
+    await this.refreshPostsForFilters();
+    return true;
+  }
+
+  async setDifficultyFilter(level) {
+    const normalized = this.normalizeDifficulty(level);
+    if (!normalized) {
+      return this.clearDifficultyFilter();
+    }
+    if (this.activeDifficulty === normalized) return false;
+    this.activeDifficulty = normalized;
+    await this.refreshPostsForFilters();
+    return true;
+  }
+
+  async clearDifficultyFilter() {
+    if (!this.activeDifficulty) return false;
+    this.activeDifficulty = null;
+    await this.refreshPostsForFilters();
     return true;
   }
 
@@ -457,18 +638,56 @@ export default class LandingPageController {
     const normalizedTags = (tagList || [])
       .map((tag) => this.normalizeTag(tag))
       .filter(Boolean);
-    if (!normalizedTags.length) return posts;
+    const normalizedDifficulty = this.activeDifficulty
+      ? this.normalizeDifficulty(this.activeDifficulty)
+      : null;
     return posts.filter((post) => {
       const postTags = Array.isArray(post.tags)
         ? post.tags.map((tag) => this.normalizeTag(tag)).filter(Boolean)
         : [];
-      if (!postTags.length) return false;
-      return normalizedTags.every((tag) => postTags.includes(tag));
+      const tagsMatch = !normalizedTags.length
+        ? true
+        : postTags.length &&
+          normalizedTags.every((tag) => postTags.includes(tag));
+      if (!tagsMatch) return false;
+
+      if (!normalizedDifficulty) return true;
+      const postDifficulty = this.normalizeDifficulty(post.difficulty);
+      if (!postDifficulty && normalizedDifficulty === "intermediate")
+        return true;
+      return postDifficulty === normalizedDifficulty;
     });
   }
 
   normalizeTag(tag) {
     return (tag || "").toString().trim().toLowerCase();
+  }
+
+  normalizeDifficulty(level) {
+    const raw = (level || "").toString().trim().toLowerCase();
+    if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+    if (["easy"].includes(raw)) return "beginner";
+    if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+    return raw ? "intermediate" : "";
+  }
+
+  async refreshPostsForFilters() {
+    this.clearSelection();
+    try {
+      await this.postController.LoadPosts({
+        query: this.postController.GetTitleQuery()
+          ? ""
+          : this.postController.GetQuery(),
+        title: this.postController.GetTitleQuery(),
+        difficulty: this.activeDifficulty || "",
+        tags: this.activeTags
+          .map((tag) => this.normalizeTag(tag))
+          .filter(Boolean),
+      });
+    } catch (err) {
+      console.error("Failed to refresh posts for filters", err);
+    }
+    this.renderPosts(true);
   }
 
   getTrack() {

@@ -61,17 +61,49 @@ function setupTagFilters() {
   const addBtn = document.getElementById("addTagBtn");
   const clearBtn = document.getElementById("clearTagsBtn");
   const activeList = document.getElementById("activeTagList");
+  const levelButtonsWrap = document.getElementById("levelFilterButtons");
+  const levelButtons = levelButtonsWrap
+    ? Array.from(levelButtonsWrap.querySelectorAll(".level-filter-btn"))
+    : [];
+
+  const normalizeLevel = (value) => {
+    const raw = (value || "").toString().trim().toLowerCase();
+    if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+    if (["easy"].includes(raw)) return "beginner";
+    if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+    return "";
+  };
 
   const renderActiveTags = () => {
     if (!activeList) return;
     activeList.innerHTML = "";
     const tags = controller.getActiveTags();
-    if (!tags.length) {
+    const level = normalizeLevel(
+      controller.getActiveDifficulty ? controller.getActiveDifficulty() : "",
+    );
+    if (!tags.length && !level) {
       const placeholder = document.createElement("span");
       placeholder.className = "tag-chip tag-chip--ghost";
       placeholder.textContent = "No tags selected";
       activeList.appendChild(placeholder);
       return;
+    }
+    if (level) {
+      const levelChip = document.createElement("span");
+      levelChip.className = "tag-chip tag-chip--level";
+      levelChip.textContent =
+        level === "beginner"
+          ? "Beginner"
+          : level === "hard"
+            ? "Hard"
+            : "Intermediate";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.dataset.levelRemove = "true";
+      remove.setAttribute("aria-label", "Clear level filter");
+      remove.textContent = "x";
+      levelChip.appendChild(remove);
+      activeList.appendChild(levelChip);
     }
     tags.forEach((tag) => {
       const chip = document.createElement("span");
@@ -86,17 +118,30 @@ function setupTagFilters() {
     });
   };
 
-  const addTagFromInput = () => {
+  const addTagFromInput = async () => {
     const value = (input?.value || "").trim();
     if (!value) return;
-    const added = controller.addFilterTag(value);
+    const added = await controller.addFilterTag(value);
     if (added && input) {
       input.value = "";
     }
     renderActiveTags();
   };
 
-  addBtn?.addEventListener("click", addTagFromInput);
+  const syncLevelButtons = () => {
+    const activeLevel = normalizeLevel(
+      controller.getActiveDifficulty ? controller.getActiveDifficulty() : "",
+    );
+    levelButtons.forEach((btn) => {
+      const level = normalizeLevel(btn.dataset.level);
+      const isActive = level && activeLevel === level;
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+  };
+
+  addBtn?.addEventListener("click", () => {
+    addTagFromInput();
+  });
 
   input?.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -105,20 +150,44 @@ function setupTagFilters() {
     }
   });
 
-  activeList?.addEventListener("click", (event) => {
+  activeList?.addEventListener("click", async (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
     const tag = target.dataset.tagRemove;
-    if (!tag) return;
-    controller.removeFilterTag(tag);
-    renderActiveTags();
+    const clearLevel = target.dataset.levelRemove;
+    if (tag) {
+      await controller.removeFilterTag(tag);
+      renderActiveTags();
+    } else if (clearLevel) {
+      await controller.clearDifficultyFilter();
+      syncLevelButtons();
+      renderActiveTags();
+    }
   });
 
-  clearBtn?.addEventListener("click", () => {
+  clearBtn?.addEventListener("click", async () => {
     controller.clearFilterTags();
+    await controller.clearDifficultyFilter();
+    syncLevelButtons();
     renderActiveTags();
   });
 
+  levelButtonsWrap?.addEventListener("click", async (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const level = normalizeLevel(target.dataset.level);
+    if (!level) return;
+    const current = normalizeLevel(
+      controller.getActiveDifficulty ? controller.getActiveDifficulty() : "",
+    );
+    const nextLevel = current === level ? "" : level;
+    if (nextLevel) await controller.setDifficultyFilter(nextLevel);
+    else await controller.clearDifficultyFilter();
+    syncLevelButtons();
+    renderActiveTags();
+  });
+
+  syncLevelButtons();
   renderActiveTags();
 }
 

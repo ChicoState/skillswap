@@ -18,6 +18,7 @@ class Post {
     authorUsername = "",
     authorDisplayName = "",
     createdAt = Date.now(),
+    difficulty = "intermediate",
   } = {}) {
     this.id = id ?? null;
     this.title = title;
@@ -29,6 +30,7 @@ class Post {
     this.authorUsername = authorUsername;
     this.authorDisplayName = authorDisplayName || authorUsername;
     this.createdAt = createdAt ? new Date(createdAt) : new Date();
+    this.difficulty = Post.normalizeDifficulty(difficulty);
   }
 
   static fromDto(dto = {}) {
@@ -50,6 +52,7 @@ class Post {
       authorUsername: dto.authorUsername ?? "",
       authorDisplayName: dto.authorDisplayName ?? dto.authorUsername ?? "",
       createdAt: dto.createdAt,
+      difficulty: Post.normalizeDifficulty(dto.difficulty),
     });
   }
 
@@ -60,7 +63,16 @@ class Post {
       offeredSkills: this.offeredSkills,
       desiredSkills: this.desiredSkills,
       tags: this.tags,
+      difficulty: this.difficulty,
     };
+  }
+
+  static normalizeDifficulty(value) {
+    const raw = (value ?? "").toString().trim().toLowerCase();
+    if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+    if (["easy"].includes(raw)) return "beginner";
+    if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+    return "intermediate";
   }
 
   // Legacy helpers (used by older UI scripts)

@@ -14,11 +14,13 @@ export class PostController {
     this.posts = [];
     this.postIndex = 0;
     this.pageSize = 12;
-    this.limit = 12;
+    this.limit = 24;
     this.offset = 0;
     this.hasMore = true;
     this.query = "";
     this.titleQuery = "";
+    this.difficulty = "";
+    this.tags = [];
   }
 
   // Load posts from the API, optionally keeping the current pagination index.
@@ -31,6 +33,8 @@ export class PostController {
       offset,
       limit,
       title,
+      difficulty,
+      tags,
     } = options;
     const nextQuery =
       query !== undefined ? query : this.query !== undefined ? this.query : "";
@@ -40,14 +44,41 @@ export class PostController {
         : this.titleQuery !== undefined
           ? this.titleQuery
           : "";
+    const nextDifficulty =
+      difficulty !== undefined
+        ? difficulty
+        : this.difficulty !== undefined
+          ? this.difficulty
+          : "";
+    const nextTags =
+      tags !== undefined
+        ? Array.isArray(tags)
+          ? tags
+          : typeof tags === "string"
+            ? tags
+                .split(/[,|\n]/g)
+                .map((t) => t.trim())
+                .filter(Boolean)
+            : []
+        : this.tags || [];
     this.query = nextQuery;
     this.titleQuery = nextTitle;
+    this.difficulty = nextDifficulty;
+    this.tags = nextTags;
 
     const nextLimit = limit ?? this.limit ?? this.pageSize;
     const offsetValue = append ? (offset ?? this.posts.length) : (offset ?? 0);
     const qsParts = [];
     if (nextQuery) qsParts.push(`q=${encodeURIComponent(nextQuery)}`);
     if (nextTitle) qsParts.push(`title=${encodeURIComponent(nextTitle)}`);
+    if (nextDifficulty)
+      qsParts.push(`difficulty=${encodeURIComponent(nextDifficulty)}`);
+    const normalizedTags = Array.isArray(nextTags)
+      ? nextTags.map((tag) => (tag ?? "").toString().trim()).filter(Boolean)
+      : [];
+    if (normalizedTags.length) {
+      qsParts.push(`tags=${encodeURIComponent(normalizedTags.join(","))}`);
+    }
     if (nextLimit) qsParts.push(`limit=${encodeURIComponent(nextLimit)}`);
     if (offsetValue) qsParts.push(`offset=${encodeURIComponent(offsetValue)}`);
     const qs = qsParts.length ? `?${qsParts.join("&")}` : "";
@@ -134,6 +165,10 @@ export class PostController {
     return this.titleQuery || "";
   }
 
+  GetDifficulty() {
+    return this.difficulty || "";
+  }
+
   GetCurrentPosts() {
     if (!this.posts.length) return [];
     this._clampIndex();
@@ -185,6 +220,7 @@ export class PostController {
         : input.tags
           ? [input.tags]
           : [],
+      difficulty: input.difficulty ?? "",
     };
   }
 

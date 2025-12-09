@@ -133,6 +133,30 @@ function normalizeTags(value) {
     .slice(0, 10);
 }
 
+function normalizeTagFilters(value) {
+  const parts = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,|\n]/g)
+      : [];
+  return parts
+    .map((tag) => (tag ?? "").toString().trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function escapeRegex(str = "") {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeDifficulty(value) {
+  const raw = (value ?? "").toString().trim().toLowerCase();
+  if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+  // accept a few aliases
+  if (["easy"].includes(raw)) return "beginner";
+  if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+  return "intermediate";
+}
+
 function normalizeNoteFields(note = {}) {
   const normalized = { ...note };
   if (!normalized.offeredSkills && normalized.skill) {
@@ -146,6 +170,7 @@ function normalizeNoteFields(note = {}) {
   if (!normalized.description && normalized.contact) {
     normalized.description = normalized.contact;
   }
+  normalized.difficulty = normalizeDifficulty(normalized.difficulty);
   return normalized;
 }
 
@@ -317,6 +342,8 @@ app.get("/notes", async (req, res) => {
     q,
     mine,
     title,
+    difficulty,
+    tags,
     limit: limitParam,
     offset: offsetParam,
   } = req.query || {};
@@ -341,6 +368,32 @@ app.get("/notes", async (req, res) => {
     conditions.push({
       title: { $regex: title, $options: "i" },
     });
+  }
+
+  if (difficulty) {
+    const normalizedDifficulty = normalizeDifficulty(difficulty);
+    if (normalizedDifficulty === "intermediate") {
+      conditions.push({
+        $or: [
+          { difficulty: normalizedDifficulty },
+          { difficulty: { $exists: false } },
+          { difficulty: "" },
+          { difficulty: null },
+        ],
+      });
+    } else {
+      conditions.push({ difficulty: normalizedDifficulty });
+    }
+  }
+
+  if (tags) {
+    const normalizedTags = normalizeTagFilters(tags);
+    if (normalizedTags.length) {
+      const tagRegexes = normalizedTags.map(
+        (tag) => new RegExp(`^${escapeRegex(tag)}$`, "i"),
+      );
+      conditions.push({ tags: { $all: tagRegexes } });
+    }
   }
 
   if (wantsOwn) {
@@ -448,6 +501,7 @@ app.post("/notes", requireAuth, async (req, res) => {
       description: rawDescription,
       contact: legacyContact,
       tags = [],
+      difficulty: rawDifficulty,
     } = req.body || {};
     const coerce = (value) =>
       Array.isArray(value)
@@ -469,6 +523,7 @@ app.post("/notes", requireAuth, async (req, res) => {
       coerce(legacySkill).split(" ↔ ")[1] ||
       "";
     const description = coerce(rawDescription) || coerce(legacyContact);
+    const difficulty = normalizeDifficulty(rawDifficulty);
     const safeTitle = title || "Untitled skill swap";
     const safeOffered = offeredSkills || "Unspecified offering";
     const safeDesired = desiredSkills || "Unspecified request";
@@ -485,6 +540,7 @@ app.post("/notes", requireAuth, async (req, res) => {
       desiredSkills: safeDesired,
       description: safeDescription,
       tags: normalizeTags(tags),
+      difficulty,
       ownerId: String(req.user.id),
     });
     res.status(201).json({

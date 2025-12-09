@@ -147,7 +147,16 @@
                     id="postDescription"
                     placeholder="Contact info (Discord, email, phone, etc.)"
                 ></textarea>
-                <input id="postTags" placeholder="Tags (comma separated)" />
+                <div class="tag-level-row">
+                    <input id="postTags" placeholder="Tags (comma separated)" />
+                    <select id="postDifficulty" aria-label="Skill level">
+                        <option value="beginner">Beginner</option>
+                        <option value="intermediate" selected>
+                            Intermediate
+                        </option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
                 <p class="skills-hint">
                     Posts automatically link to your profile; add the best way
                     to reach you in the contact box above.

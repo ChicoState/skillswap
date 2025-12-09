@@ -12,6 +12,13 @@ const noteSchema = new mongoose.Schema({
   desiredSkills: { type: String, required: true, trim: true, maxlength: 200 },
   description: { type: String, required: true, trim: true, maxlength: 500 },
   tags: { type: [String], default: [], index: true },
+  difficulty: {
+    type: String,
+    enum: ["beginner", "intermediate", "hard"],
+    default: "intermediate",
+    lowercase: true,
+    trim: true,
+  },
   ownerId: { type: String, index: true },
   createdAt: { type: Date, default: Date.now },
 });
