@@ -13,19 +13,74 @@ export class PostController {
 
     this.posts = [];
     this.postIndex = 0;
-    this.pageSize = 3;
+    this.pageSize = 12;
+    this.limit = 24;
+    this.offset = 0;
+    this.hasMore = true;
     this.query = "";
+    this.titleQuery = "";
+    this.difficulty = "";
+    this.tags = [];
   }
 
-  // Load posts from the API, optionally keeping the current pagination index.
   async LoadPosts(options = {}) {
     if (typeof options === "string") options = { query: options };
-    const { query, preserveIndex = false } = options;
+    const {
+      query,
+      preserveIndex = false,
+      append = false,
+      offset,
+      limit,
+      title,
+      difficulty,
+      tags,
+    } = options;
     const nextQuery =
       query !== undefined ? query : this.query !== undefined ? this.query : "";
+    const nextTitle =
+      title !== undefined
+        ? title
+        : this.titleQuery !== undefined
+          ? this.titleQuery
+          : "";
+    const nextDifficulty =
+      difficulty !== undefined
+        ? difficulty
+        : this.difficulty !== undefined
+          ? this.difficulty
+          : "";
+    const nextTags =
+      tags !== undefined
+        ? Array.isArray(tags)
+          ? tags
+          : typeof tags === "string"
+            ? tags
+                .split(/[,|\n]/g)
+                .map((t) => t.trim())
+                .filter(Boolean)
+            : []
+        : this.tags || [];
     this.query = nextQuery;
+    this.titleQuery = nextTitle;
+    this.difficulty = nextDifficulty;
+    this.tags = nextTags;
 
-    const qs = nextQuery ? `?q=${encodeURIComponent(nextQuery)}` : "";
+    const nextLimit = limit ?? this.limit ?? this.pageSize;
+    const offsetValue = append ? (offset ?? this.posts.length) : (offset ?? 0);
+    const qsParts = [];
+    if (nextQuery) qsParts.push(`q=${encodeURIComponent(nextQuery)}`);
+    if (nextTitle) qsParts.push(`title=${encodeURIComponent(nextTitle)}`);
+    if (nextDifficulty)
+      qsParts.push(`difficulty=${encodeURIComponent(nextDifficulty)}`);
+    const normalizedTags = Array.isArray(nextTags)
+      ? nextTags.map((tag) => (tag ?? "").toString().trim()).filter(Boolean)
+      : [];
+    if (normalizedTags.length) {
+      qsParts.push(`tags=${encodeURIComponent(normalizedTags.join(","))}`);
+    }
+    if (nextLimit) qsParts.push(`limit=${encodeURIComponent(nextLimit)}`);
+    if (offsetValue) qsParts.push(`offset=${encodeURIComponent(offsetValue)}`);
+    const qs = qsParts.length ? `?${qsParts.join("&")}` : "";
     const res = await this.fetch(`${NOTES_ENDPOINT}${qs}`, {
       credentials: "include",
     });
@@ -33,16 +88,21 @@ export class PostController {
       throw new Error(`Failed to load posts (${res.status})`);
     }
     const data = await res.json();
-    this.posts = Array.isArray(data) ? data.map(Post.fromDto) : [];
-    if (preserveIndex) {
-      this._clampIndex();
+    const fetched = Array.isArray(data) ? data.map(Post.fromDto) : [];
+    if (append) {
+      this.posts = this.posts.concat(fetched);
     } else {
+      this.posts = fetched;
       this.postIndex = 0;
     }
+    this.offset = offsetValue + fetched.length;
+    this.hasMore = fetched.length >= nextLimit;
+    this.limit = nextLimit;
+    if (preserveIndex) this._clampIndex();
+    else this.postIndex = 0;
     return this.GetPosts();
   }
 
-  // Create a new post via the API and optimistically prepend it locally.
   async CreatePost(input = {}) {
     const payload = this._normalizePayload(input);
     this._validatePayload(payload);
@@ -64,7 +124,6 @@ export class PostController {
     return created;
   }
 
-  // Delete a post remotely and drop it from the local cache.
   async DeletePost(id) {
     if (!id) throw new Error("DeletePost requires an id.");
     const res = await this.fetch(`${NOTES_ENDPOINT}/${id}`, {
@@ -82,7 +141,6 @@ export class PostController {
     return true;
   }
 
-  // Convenience getters consumed by the UI.
   GetPosts() {
     return [...this.posts];
   }
@@ -91,8 +149,20 @@ export class PostController {
     return this.posts.length > 0;
   }
 
+  HasMore() {
+    return !!this.hasMore;
+  }
+
   GetQuery() {
     return this.query || "";
+  }
+
+  GetTitleQuery() {
+    return this.titleQuery || "";
+  }
+
+  GetDifficulty() {
+    return this.difficulty || "";
   }
 
   GetCurrentPosts() {
@@ -122,7 +192,6 @@ export class PostController {
     return this.GetCurrentPosts();
   }
 
-  // Accept different call sites (Post instance, string, plain object).
   _normalizePayload(input = {}) {
     if (input instanceof Post) return input.toPayload();
 
@@ -146,10 +215,10 @@ export class PostController {
         : input.tags
           ? [input.tags]
           : [],
+      difficulty: input.difficulty ?? "",
     };
   }
 
-  // All backend fields are required, so enforce that before the request.
   _validatePayload(payload) {
     const required = ["title", "offeredSkills", "desiredSkills", "description"];
     for (const field of required) {
@@ -159,7 +228,6 @@ export class PostController {
     }
   }
 
-  // Keep postIndex bounded so slicing stays predictable.
   _clampIndex() {
     if (!this.posts.length) {
       this.postIndex = 0;

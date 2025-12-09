@@ -1,13 +1,6 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 11/11/2025
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Updated post creation/management to new field set with tags.
- * FILE DESCRIPTION: Account dashboard script for editing profiles and managing posts.
- */
 import LoginController from "../script/controllers/LoginController.js";
 import UserController from "../script/controllers/UserController.js";
 
-// Endpoints the page hits for profile data + notes.
 const NOTES_URL = "/notes";
 const ADMIN_NOTES_URL = "/admin/notes";
 const DEFAULT_AVATAR = "/account/default.svg";
@@ -57,6 +50,21 @@ function parseTagsInput(value) {
   if (!value) return [];
   const parts = Array.isArray(value) ? value : `${value}`.split(/[,\n]/g);
   return parts.map((item) => item.trim()).filter(Boolean);
+}
+
+function normalizeDifficulty(value) {
+  const raw = (value ?? "").toString().trim().toLowerCase();
+  if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+  if (["easy"].includes(raw)) return "beginner";
+  if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+  return "intermediate";
+}
+
+function formatDifficultyLabel(value) {
+  const normalized = normalizeDifficulty(value);
+  if (normalized === "beginner") return "Beginner";
+  if (normalized === "hard") return "Hard";
+  return "Intermediate";
 }
 
 function setStatus(el, message, state = "") {
@@ -114,18 +122,18 @@ function buildPayload(p) {
   const desired = (p.desiredSkills || "").trim();
   const legacySkill =
     [offered, desired].filter(Boolean).join(" ↔ ") || offered || desired;
-  const description = (p.description || "Skill swap listing").trim();
+  const contactInfo = (p.description || "Skill swap listing").trim();
   const authorName = (p.author || "").toString().trim() || deriveAuthorName();
 
   return {
     title: (p.title || "Untitled skill swap").trim(),
     offeredSkills: offered,
     desiredSkills: desired,
-    description,
+    description: contactInfo,
     tags: parseTagsInput(p.tags),
-    // Legacy fields to keep backward compatibility with older backend expectations.
+    difficulty: normalizeDifficulty(p.difficulty),
     skill: legacySkill,
-    contact: description,
+    contact: contactInfo,
     author: authorName,
   };
 }
@@ -252,7 +260,6 @@ function parseProfileForm() {
   return { displayName, bio, skills, profileImage };
 }
 
-// editing for display name, bio, and skills.
 function setupProfileForm() {
   const form = q("#profileForm");
   if (!form) return;
@@ -298,7 +305,6 @@ function setupProfileForm() {
   });
 }
 
-// Render a single note row with an inline delete button.
 function addPostRow(note) {
   const list = q("#managePostsList");
   if (!list) return;
@@ -311,6 +317,7 @@ function addPostRow(note) {
   const offered = note.offeredSkills || splitSkill[0] || "";
   const wants = note.desiredSkills || splitSkill[1] || "";
   const description = note.description || note.contact || "";
+  const difficulty = formatDifficultyLabel(note.difficulty);
   const tags =
     Array.isArray(note.tags) && note.tags.length
       ? `Tags: ${note.tags.join(", ")}`
@@ -320,6 +327,7 @@ function addPostRow(note) {
       <strong>${note.title || "Untitled"}</strong><br>
       <small>Offers: ${offered || "?"}</small><br>
       <small>Wants: ${wants || "?"}</small><br>
+      <small>Level: ${difficulty}</small><br>
       <small>${description}</small><br>
       <small>${tags}</small>
     </div>
@@ -353,7 +361,6 @@ function toggleEmptyState(show) {
   }
 }
 
-// Replace the "Your posts" list with whatever was fetched from the API.
 function renderPosts(notes) {
   const list = q("#managePostsList");
   if (!list) return;
@@ -366,7 +373,6 @@ function renderPosts(notes) {
   notes.forEach((note) => addPostRow(note));
 }
 
-// setting up admin posts
 function addAdminPostRow(note) {
   if (!adminPostsList) return;
   const row = document.createElement("div");
@@ -459,7 +465,6 @@ async function deleteAdminPost(button, noteId) {
   }
 }
 
-// Fetch the signed-in user's posts and sync the list UI.
 async function loadAndRenderPosts() {
   try {
     const notes = await fetchPosts(true);
@@ -471,7 +476,6 @@ async function loadAndRenderPosts() {
   }
 }
 
-// Allow users to publish new notes directly from the dashboard.
 function setupCreatePost() {
   const btn = q("#createPostBtn");
   if (!btn) return;
@@ -492,9 +496,9 @@ function setupCreatePost() {
       offeredSkills: q("#postOffered")?.value.trim() || "",
       description: q("#postDescription")?.value.trim() || "",
       tags: parseTagsInput(q("#postTags")?.value || ""),
+      difficulty: normalizeDifficulty(q("#postDifficulty")?.value || ""),
     };
 
-    // Minimal frontend validation; backend will coerce further.
     if (
       !post.title ||
       !post.offeredSkills ||
@@ -503,7 +507,7 @@ function setupCreatePost() {
     ) {
       setStatus(
         createStatus,
-        "Please fill title, offered, desired, and description.",
+        "Please fill title, offered, desired, and contact info.",
         "error",
       );
       return;
@@ -526,6 +530,8 @@ function setupCreatePost() {
         const field = q(sel);
         if (field) field.value = "";
       });
+      const diffSelect = q("#postDifficulty");
+      if (diffSelect) diffSelect.value = "intermediate";
     } catch (err) {
       console.error("Create post failed", err);
       setStatus(createStatus, err.message || "Failed to create post.", "error");
@@ -616,7 +622,6 @@ function setupLogoutButton() {
   });
 }
 
-// See if the user already has a valid cookie; if so, hydrate immediately.
 async function checkSession() {
   await refreshSessionState();
 }
@@ -747,7 +752,6 @@ function setupAdminControls() {
   }
 }
 
-// Entry point once the DOM is ready.
 function init() {
   setAuthMode("login");
   toggleOverlay(true);

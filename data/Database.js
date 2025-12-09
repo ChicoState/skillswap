@@ -1,9 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 02/20/2026
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Centralized database abstraction for swappable backends.
- * FILE DESCRIPTION: Data access layer that isolates Mongoose specifics behind a simple API.
- */
-
 import mongoose from "mongoose";
 import Note from "../models/Note.js";
 import User from "../models/User.js";
@@ -90,8 +84,18 @@ export default class Database {
     return true;
   }
 
-  async listNotes(filter = {}) {
-    return Note.find(filter).sort({ createdAt: -1 }).lean();
+  async listNotes(filter = {}, options = {}) {
+    const { limit = null, offset = null } = options;
+    let query = Note.find(filter).sort({ createdAt: -1 });
+    const lim = Number(limit);
+    const skip = Number(offset);
+    if (Number.isInteger(lim) && lim > 0) {
+      query = query.limit(lim);
+    }
+    if (Number.isInteger(skip) && skip >= 0) {
+      query = query.skip(skip);
+    }
+    return query.lean();
   }
 
   async createNote(data = {}) {

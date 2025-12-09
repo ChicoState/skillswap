@@ -1,11 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Dylan Dorey | CREATED: 09/29/2025
- * UPDATED: 11/11/2025 | BY: Harsh Sharma | COMMENTS: Normalize Post for API-backed data (maintaining legacy work).
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Align Post shape with new backend fields and tag support.
- * FILE DESCRIPTION: A Post domain object that mirrors the backend Note schema.
- */
-
 class Post {
   constructor({
     id = null,
@@ -18,6 +10,7 @@ class Post {
     authorUsername = "",
     authorDisplayName = "",
     createdAt = Date.now(),
+    difficulty = "intermediate",
   } = {}) {
     this.id = id ?? null;
     this.title = title;
@@ -29,6 +22,7 @@ class Post {
     this.authorUsername = authorUsername;
     this.authorDisplayName = authorDisplayName || authorUsername;
     this.createdAt = createdAt ? new Date(createdAt) : new Date();
+    this.difficulty = Post.normalizeDifficulty(difficulty);
   }
 
   static fromDto(dto = {}) {
@@ -50,6 +44,7 @@ class Post {
       authorUsername: dto.authorUsername ?? "",
       authorDisplayName: dto.authorDisplayName ?? dto.authorUsername ?? "",
       createdAt: dto.createdAt,
+      difficulty: Post.normalizeDifficulty(dto.difficulty),
     });
   }
 
@@ -60,10 +55,18 @@ class Post {
       offeredSkills: this.offeredSkills,
       desiredSkills: this.desiredSkills,
       tags: this.tags,
+      difficulty: this.difficulty,
     };
   }
 
-  // Legacy helpers (used by older UI scripts)
+  static normalizeDifficulty(value) {
+    const raw = (value ?? "").toString().trim().toLowerCase();
+    if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+    if (["easy"].includes(raw)) return "beginner";
+    if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+    return "intermediate";
+  }
+
   GetPostSummary() {
     const title =
       this.title || this.offeredSkills || this.desiredSkills || "Skill Swap";

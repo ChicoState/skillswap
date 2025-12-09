@@ -23,62 +23,85 @@
                 </button>
             </div>
         </header>
-        <label class="searchbar" aria-label="Search posts">
-            <span style="font-weight: 800; margin-right: 6px">🔍︎</span>
-            <input id="search" type="search" placeholder="" />
-        </label>
-        <section class="posts" id="posts">
-            <article
-                class="post-card"
-                id="post1"
-                data-contact="Email: user1@example.com | Phone: 555-1234"
-                role="button"
-                tabindex="0"
-                aria-pressed="false"
+        <div class="searchbar-row">
+            <label class="searchbar" aria-label="Search posts">
+                <span style="font-weight: 800; margin-right: 6px">🔍︎</span>
+                <input id="search" type="search" placeholder="" />
+            </label>
+            <button
+                class="tag-toggle"
+                id="tagFilterToggle"
+                type="button"
+                aria-expanded="false"
+                title="Show or hide tag filters"
             >
-                <div class="post-title">Post 1 Title</div>
-                <p class="post-author">
-                    <button class="post-author-link" type="button" disabled>
-                        By SkillSwap member
+                🏷
+            </button>
+        </div>
+        <section
+            class="tag-filter is-hidden"
+            id="tagFilter"
+            aria-label="Filter posts by tags"
+        >
+            <div class="tag-filter-head">
+                <span class="tag-filter-title">Tags</span>
+                <button class="tag-clear-btn" id="clearTagsBtn" type="button">
+                    Clear
+                </button>
+            </div>
+            <div class="tag-filter-row">
+                <input
+                    id="tagFilterInput"
+                    type="text"
+                    placeholder="Add a tag and press Enter"
+                />
+                <button
+                    class="solid-btn tag-add-btn"
+                    id="addTagBtn"
+                    type="button"
+                >
+                    Add tag
+                </button>
+            </div>
+            <div class="level-filter-row" id="levelFilterRow">
+                <div
+                    class="level-filter-buttons"
+                    id="levelFilterButtons"
+                    role="group"
+                    aria-label="Filter by skill level"
+                >
+                    <button
+                        class="level-filter-btn"
+                        type="button"
+                        data-level="beginner"
+                        aria-pressed="false"
+                    >
+                        Beginner
                     </button>
-                </p>
-                <p class="post-skills">post 1 desired and offered</p>
-                <p class="post-desc">post 1 location</p>
-            </article>
-            <article
-                class="post-card"
-                id="post2"
-                data-contact="Discord: user2#2345 | Email: user2@example.com"
-                role="button"
-                tabindex="0"
-                aria-pressed="false"
-            >
-                <div class="post-title">Post 2 Title</div>
-                <p class="post-author">
-                    <button class="post-author-link" type="button" disabled>
-                        By SkillSwap member
+                    <button
+                        class="level-filter-btn"
+                        type="button"
+                        data-level="intermediate"
+                        aria-pressed="false"
+                    >
+                        Intermediate
                     </button>
-                </p>
-                <p class="post-skills">post 2 desired and offered</p>
-                <p class="post-desc">post 2 location</p>
-            </article>
-            <article
-                class="post-card"
-                id="post3"
-                data-contact="Instagram: @user3 | Email: user3@example.com"
-                role="button"
-                tabindex="0"
-                aria-pressed="false"
-            >
-                <div class="post-title">Post 3 Title</div>
-                <p class="post-author">
-                    <button class="post-author-link" type="button" disabled>
-                        By SkillSwap member
+                    <button
+                        class="level-filter-btn"
+                        type="button"
+                        data-level="hard"
+                        aria-pressed="false"
+                    >
+                        Hard
                     </button>
-                </p>
-                <p class="post-skills">post 3 desired and offered</p>
-                <p class="post-desc">post 3 location</p>
-            </article>
+                </div>
+            </div>
+            <div class="tag-pills" id="activeTagList" aria-live="polite">
+                <span class="tag-chip tag-chip--ghost">No tags selected</span>
+            </div>
+        </section>
+        <section class="posts-scroll" aria-label="Posts carousel">
+            <div class="posts-track" id="postsTrack" aria-live="polite"></div>
         </section>
         <section class="nav-row" aria-label="Post navigation">
             <button class="nav-btn" id="prev" aria-label="Previous">
