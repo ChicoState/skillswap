@@ -1,14 +1,4 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 10/05/2025
- * UPDATED: 11/11/2025 | BY: Harsh Sharma | COMMENTS: Landing page hooked to live posts feed.
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Slim handler that only wires events to the landing controller.
- * FILE DESCRIPTION: Main landing page handler that registers events for SkillSwap posts UI.
- */
-
 import LandingPageController from "./controller.js";
-
-console.log("main page handler.js loaded");
 
 const controller = new LandingPageController();
 
@@ -26,7 +16,6 @@ function setupNav(prevBtn, nextBtn) {
   }
 }
 
-// Debounced search bar that filters posts via the backend query param.
 function setupSearch() {
   const search = document.getElementById("search");
   if (!search) return;
@@ -265,7 +254,6 @@ function setupTagToggle() {
   });
 }
 
-// Entry point that wires listeners + hydrates once the DOM is ready.
 async function setupHandlers() {
   const prevBtn = document.getElementById("prev");
   const nextBtn = document.getElementById("next");

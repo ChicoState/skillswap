@@ -1,16 +1,7 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 02/20/2026
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Moved landing page UI/data logic into a dedicated controller.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Display new offered/desired skills and tag line per post.
- * UPDATED: 03/17/2026 | BY: Harsh Sharma | COMMENTS: Horizontal carousel layout with infinite scroll batches.
- * FILE DESCRIPTION: Landing page controller that fetches posts, hydrates the UI, and manages horizontal scrolling.
- */
-
 import PostController from "./script/controllers/PostController.js";
 
 export default class LandingPageController {
   constructor(options = {}) {
-    this.pollIntervalMs = options.pollIntervalMs ?? 5000;
     this.postController =
       options.postController instanceof PostController
         ? options.postController
@@ -24,7 +15,6 @@ export default class LandingPageController {
     this.selectedCard = null;
     this.activeTags = [];
     this.activeDifficulty = null;
-    this.pollHandle = null;
     this.heroCard = null;
     this.heroDismissed = false;
     this.loadingMore = null;
@@ -157,7 +147,6 @@ export default class LandingPageController {
     const hasLowReserve = () =>
       this.filteredCache.length - this.visibleCount <= this.prefetchThreshold;
 
-    // Keep a stable number of posts ahead of the viewport.
     while (
       this.visibleCount < this.filteredCache.length &&
       (isNearEnd() || hasLowReserve())
@@ -182,7 +171,6 @@ export default class LandingPageController {
   async search(term, options = {}) {
     const query = (term ?? "").toString().trim();
     const titleOnly = !!options.titleOnly;
-    this.stopPolling();
     try {
       await this.postController.LoadPosts({
         query: titleOnly ? "" : query,
@@ -222,7 +210,7 @@ export default class LandingPageController {
     const hasDifficulty = !!this.activeDifficulty;
     this.heroDismissed = hasQuery || hasTags || hasTitle || hasDifficulty;
     const scroller = this.getScroller();
-    const approxCardWidth = 332; // card width + gap padding
+    const approxCardWidth = 332;
     const viewportTarget = scroller?.clientWidth
       ? Math.ceil((scroller.clientWidth * 1.6) / approxCardWidth)
       : this.batchSize * 2;
@@ -334,13 +322,6 @@ export default class LandingPageController {
     );
     this.renderVisibleCards(false);
     return true;
-  }
-
-  stopPolling() {
-    if (this.pollHandle) {
-      clearInterval(this.pollHandle);
-      this.pollHandle = null;
-    }
   }
 
   clearSelection() {

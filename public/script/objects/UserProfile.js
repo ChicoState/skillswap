@@ -1,44 +1,28 @@
-/* FILE HEADER
- * AUTHOR: Ethan Harris | CREATED: 09/26/2025
- * UPDATED: 11/03/2025 | BY: Ethan Harris | COMMENTS: Added posts + secure password (salted SHA-256) helpers.
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * FILE DESCRIPTION: A basic User Profile object that stores a username, email, bio, posts, and password hash
- */
-
-//TO DO (DONE): create a data structure that stores posts made by this user profile (below UserProfile class)
-
 class UserProfile {
-  //UserProfile constructor with username, email, and bio
   constructor(_username, _email, _bio) {
     this.username = _username;
     this.email = _email;
     this.bio = _bio;
-    this.tokens = 5; //starting credits?
-    this.reputation = 0; //grows as they swap more, differentiate from tokens
+    this.tokens = 5;
+    this.reputation = 0;
     this.activeSwaps = 0;
-
-    // --- Password (salted SHA-256) ---
-    // { salt: base64, hash: hex }  // kept private to the class; not emitted in toJSON()
     this._password = null;
-
-    // --- Posts data structure ---
-    // { id, title, author, skills, desc, contact, createdAt, updatedAt }
     this.posts = [];
     this._postSeq = 1;
   }
 
-  // ========= Getters =========
   GetUsername() {
     return this.username;
   }
+
   GetEmail() {
     return this.email;
   }
+
   GetBio() {
     return this.bio;
   }
 
-  // Do NOT expose raw password; provide capability checks only
   HasPassword() {
     return !!this._password;
   }
@@ -46,17 +30,19 @@ class UserProfile {
   GetPosts() {
     return [...this.posts];
   }
+
   GetPostById(postId) {
     return this.posts.find((p) => p.id === String(postId)) || null;
   }
 
-  // ========= Setters =========
   SetUsername(newUsername) {
     this.username = newUsername;
   }
+
   SetEmail(newEmail) {
     this.email = newEmail;
   }
+
   SetBio(newBio) {
     this.bio = newBio;
   }
@@ -66,7 +52,7 @@ class UserProfile {
   }
 
   SpendToken() {
-    if (this.tokens > 0) this.tokens--;
+    if (this.tokens > 0) this.tokens -= 1;
     else console.warn(`${this.username} has no tokens left.`);
   }
 
@@ -78,16 +64,10 @@ class UserProfile {
   }
 
   CanOpenNewSwap() {
-    const maxSwaps = Math.floor(this.reputation / 2) + 3; // e.g., starts with 3 swaps, +1 every 2 rep
+    const maxSwaps = Math.floor(this.reputation / 2) + 3;
     return this.activeSwaps < maxSwaps;
   }
 
-  // ========= Password API (async) =========
-  /**
-   * Securely sets the password using salted SHA-256 (Web Crypto if available).
-   * @param {string} raw
-   * @returns {Promise<boolean>}
-   */
   async SetPassword(raw) {
     if (typeof raw !== "string" || !raw.length) {
       throw new Error("Password must be a non-empty string.");
@@ -98,11 +78,6 @@ class UserProfile {
     return true;
   }
 
-  /**
-   * Verifies a provided password against stored salted hash.
-   * @param {string} raw
-   * @returns {Promise<boolean>}
-   */
   async VerifyPassword(raw) {
     if (!this._password) return false;
     const salt = this.#fromB64(this._password.salt);
@@ -110,32 +85,18 @@ class UserProfile {
     return hash === this._password.hash;
   }
 
-  /**
-   * Change password by verifying the old one first.
-   * @returns {Promise<boolean>}
-   */
   async ChangePassword(oldRaw, newRaw) {
     const ok = await this.VerifyPassword(oldRaw);
     if (!ok) return false;
     return this.SetPassword(newRaw);
   }
 
-  /**
-   * Clear password (e.g., account reset / unlink).
-   */
   ClearPassword() {
     this._password = null;
   }
 
-  // ========= Posts API =========
-
-  /**
-   * AddPost - creates and stores a new post for this profile.
-   * Accepts handler-style fields OR generic and normalizes.
-   */
   AddPost(data = {}) {
     const now = new Date().toISOString();
-
     const normalized = this.#normalizePostInput(data);
 
     const post = {
@@ -165,7 +126,7 @@ class UserProfile {
     const post = this.GetPostById(postId);
     if (!post) return null;
 
-    const normalized = this.#normalizePostInput(changes, /*forUpdate*/ true);
+    const normalized = this.#normalizePostInput(changes, true);
 
     if (normalized.title !== undefined) post.title = normalized.title;
     if (normalized.author !== undefined) post.author = normalized.author;
@@ -177,7 +138,6 @@ class UserProfile {
     return post;
   }
 
-  // ========= Private helpers =========
   #normalizePostInput(input = {}, forUpdate = false) {
     const out = {};
 
@@ -215,7 +175,6 @@ class UserProfile {
   }
 
   #fallbackRandomBytes(buf) {
-    // Very weak fallback for dev only; try not to hit this path.
     for (let i = 0; i < buf.length; i++)
       buf[i] = Math.floor(Math.random() * 256);
   }
@@ -227,7 +186,6 @@ class UserProfile {
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
     }
-    // Dev-only fallback: simple (insecure) hash; avoid in production.
     console.warn("crypto.subtle not available; using weak hash fallback.");
     let x = 0;
     for (let i = 0; i < uint8.length; i++) x = (x * 33) ^ uint8[i];
@@ -235,7 +193,6 @@ class UserProfile {
   }
 
   #toB64(uint8) {
-    // Browser-safe base64
     let s = "";
     for (let i = 0; i < uint8.length; i++) s += String.fromCharCode(uint8[i]);
     return btoa(s);

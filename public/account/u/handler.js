@@ -1,8 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 11/11/2025
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * FILE DESCRIPTION: Read-only profile page handler script that fetches and renders user data.
- */
 import LoginController from "/script/controllers/LoginController.js";
 
 const DEFAULT_AVATAR = "/account/default.svg";
@@ -69,9 +64,7 @@ async function loadProfile() {
   }
 }
 
-// Update the page
 function renderProfile(user) {
-  // name
   const nameEl = q(".profile-name");
   if (nameEl) nameEl.textContent = user.displayName || user.username;
 
@@ -79,11 +72,9 @@ function renderProfile(user) {
 
   viewerHasReview = false;
 
-  // bio
   const bioEl = q(".profile-bio");
   if (bioEl) bioEl.textContent = user.bio || "";
 
-  // skills
   const skillsList = q(".skills-list");
   if (skillsList) {
     skillsList.innerHTML = "";
@@ -103,7 +94,6 @@ function renderProfile(user) {
 
   renderRecentPosts(user);
 
-  // reviews
   if (reviewsListEl) {
     reviewsListEl.innerHTML = "";
     const reviews = user.reviews || [];

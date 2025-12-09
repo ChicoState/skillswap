@@ -1,9 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 02/20/2026
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Centralized database abstraction for swappable backends.
- * FILE DESCRIPTION: Data access layer that isolates Mongoose specifics behind a simple API.
- */
-
 import mongoose from "mongoose";
 import Note from "../models/Note.js";
 import User from "../models/User.js";

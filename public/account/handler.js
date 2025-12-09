@@ -1,13 +1,6 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 11/11/2025
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Updated post creation/management to new field set with tags.
- * FILE DESCRIPTION: Account dashboard script for editing profiles and managing posts.
- */
 import LoginController from "../script/controllers/LoginController.js";
 import UserController from "../script/controllers/UserController.js";
 
-// Endpoints the page hits for profile data + notes.
 const NOTES_URL = "/notes";
 const ADMIN_NOTES_URL = "/admin/notes";
 const DEFAULT_AVATAR = "/account/default.svg";
@@ -139,7 +132,6 @@ function buildPayload(p) {
     description: contactInfo,
     tags: parseTagsInput(p.tags),
     difficulty: normalizeDifficulty(p.difficulty),
-    // Legacy fields to keep backward compatibility with older backend expectations.
     skill: legacySkill,
     contact: contactInfo,
     author: authorName,
@@ -268,7 +260,6 @@ function parseProfileForm() {
   return { displayName, bio, skills, profileImage };
 }
 
-// editing for display name, bio, and skills.
 function setupProfileForm() {
   const form = q("#profileForm");
   if (!form) return;
@@ -314,7 +305,6 @@ function setupProfileForm() {
   });
 }
 
-// Render a single note row with an inline delete button.
 function addPostRow(note) {
   const list = q("#managePostsList");
   if (!list) return;
@@ -371,7 +361,6 @@ function toggleEmptyState(show) {
   }
 }
 
-// Replace the "Your posts" list with whatever was fetched from the API.
 function renderPosts(notes) {
   const list = q("#managePostsList");
   if (!list) return;
@@ -384,7 +373,6 @@ function renderPosts(notes) {
   notes.forEach((note) => addPostRow(note));
 }
 
-// setting up admin posts
 function addAdminPostRow(note) {
   if (!adminPostsList) return;
   const row = document.createElement("div");
@@ -477,7 +465,6 @@ async function deleteAdminPost(button, noteId) {
   }
 }
 
-// Fetch the signed-in user's posts and sync the list UI.
 async function loadAndRenderPosts() {
   try {
     const notes = await fetchPosts(true);
@@ -489,7 +476,6 @@ async function loadAndRenderPosts() {
   }
 }
 
-// Allow users to publish new notes directly from the dashboard.
 function setupCreatePost() {
   const btn = q("#createPostBtn");
   if (!btn) return;
@@ -513,7 +499,6 @@ function setupCreatePost() {
       difficulty: normalizeDifficulty(q("#postDifficulty")?.value || ""),
     };
 
-    // Minimal frontend validation; backend will coerce further.
     if (
       !post.title ||
       !post.offeredSkills ||
@@ -637,7 +622,6 @@ function setupLogoutButton() {
   });
 }
 
-// See if the user already has a valid cookie; if so, hydrate immediately.
 async function checkSession() {
   await refreshSessionState();
 }
@@ -768,7 +752,6 @@ function setupAdminControls() {
   }
 }
 
-// Entry point once the DOM is ready.
 function init() {
   setAuthMode("login");
   toggleOverlay(true);

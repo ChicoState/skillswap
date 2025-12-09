@@ -1,4 +1,3 @@
-// Seed 100 sample posts across SkillSwapXX users.
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import Note from "../models/Note.js";

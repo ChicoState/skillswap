@@ -1,9 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 11/11/2025
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Trimmed Note schema to the new five/six-field post contract.
- * FILE DESCRIPTION: SkillSwap Note schema defining marketplace posts stored in MongoDB.
- */
 import mongoose from "mongoose";
 
 const noteSchema = new mongoose.Schema({

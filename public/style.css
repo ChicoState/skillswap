@@ -215,8 +215,6 @@ h6 {
     cursor: pointer;
 }
 
-/* ===== Manage page ===== */
-
 .manage-main {
     width: min(1100px, 96vw);
     margin: 0 auto;
@@ -291,8 +289,6 @@ h6 {
 .danger-btn {
     border: 2px solid var(--danger);
 }
-
-/* ===== Account dashboard & profile ===== */
 
 .account-main {
     width: min(1100px, 96vw);
@@ -767,8 +763,6 @@ h6 {
         row-gap: 16px;
     }
 }
-
-/* ===== Home page ===== */
 
 .page-home {
     display: flex;

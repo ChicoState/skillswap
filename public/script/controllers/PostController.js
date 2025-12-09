@@ -23,7 +23,6 @@ export class PostController {
     this.tags = [];
   }
 
-  // Load posts from the API, optionally keeping the current pagination index.
   async LoadPosts(options = {}) {
     if (typeof options === "string") options = { query: options };
     const {
@@ -104,7 +103,6 @@ export class PostController {
     return this.GetPosts();
   }
 
-  // Create a new post via the API and optimistically prepend it locally.
   async CreatePost(input = {}) {
     const payload = this._normalizePayload(input);
     this._validatePayload(payload);
@@ -126,7 +124,6 @@ export class PostController {
     return created;
   }
 
-  // Delete a post remotely and drop it from the local cache.
   async DeletePost(id) {
     if (!id) throw new Error("DeletePost requires an id.");
     const res = await this.fetch(`${NOTES_ENDPOINT}/${id}`, {
@@ -144,7 +141,6 @@ export class PostController {
     return true;
   }
 
-  // Convenience getters consumed by the UI.
   GetPosts() {
     return [...this.posts];
   }
@@ -196,7 +192,6 @@ export class PostController {
     return this.GetCurrentPosts();
   }
 
-  // Accept different call sites (Post instance, string, plain object).
   _normalizePayload(input = {}) {
     if (input instanceof Post) return input.toPayload();
 
@@ -224,7 +219,6 @@ export class PostController {
     };
   }
 
-  // All backend fields are required, so enforce that before the request.
   _validatePayload(payload) {
     const required = ["title", "offeredSkills", "desiredSkills", "description"];
     for (const field of required) {
@@ -234,7 +228,6 @@ export class PostController {
     }
   }
 
-  // Keep postIndex bounded so slicing stays predictable.
   _clampIndex() {
     if (!this.posts.length) {
       this.postIndex = 0;

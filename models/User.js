@@ -1,8 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 11/11/2025
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * FILE DESCRIPTION: SkillSwap User schema storing auth credentials and public profile data.
- */
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
@@ -16,7 +11,7 @@ const userSchema = new mongoose.Schema({
   passwordHash: {
     type: String,
     required: true,
-  }, // can't store raw passwords :(
+  },
   displayName: {
     type: String,
     trim: true,
@@ -37,7 +32,7 @@ const userSchema = new mongoose.Schema({
     default: "",
   },
   skills: {
-    type: [String], // basic string list so we can store quick tags/skills
+    type: [String],
     default: [],
   },
   reviews: [

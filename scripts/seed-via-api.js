@@ -1,4 +1,3 @@
-// Seed sample users/posts through the app's HTTP API (no direct DB access needed).
 const BASE_URL = process.env.SEED_BASE_URL || "http://localhost:3000";
 const PASSWORD = process.env.SEED_PASSWORD || "password";
 const USER_COUNT = Number(process.env.SEED_USERS || 25);
@@ -107,7 +106,7 @@ async function signup(username) {
     body: JSON.stringify({ username, password: PASSWORD }),
   });
   if (res.ok) return res;
-  if (res.status === 409) return null; // already exists
+  if (res.status === 409) return null;
   const msg = await res.text();
   throw new Error(`Signup failed for ${username}: ${res.status} ${msg}`);
 }

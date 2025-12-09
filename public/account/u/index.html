@@ -15,11 +15,7 @@
         <header class="topbar">
             <div class="logo" onclick="window.location.href='/'">SkillSwap</div>
             <div class="topbar-actions">
-                <button
-                    class="link-btn"
-                    id="backToPostsBtn"
-                    type="button"
-                >
+                <button class="link-btn" id="backToPostsBtn" type="button">
                     Back to post
                 </button>
                 <button
@@ -27,11 +23,11 @@
                     onclick="window.location.href='../index.html'"
                 >
                     Manage Profile
+                </button>
             </div>
         </header>
 
         <main class="profile-main">
-            <!-- LEFT COLUMN: Leave a Review -->
             <section class="profile-column">
                 <section class="panel review-form" id="reviewFormSection">
                     <h2>Leave a review</h2>
@@ -56,7 +52,6 @@
                 </section>
             </section>
 
-            <!-- CENTER COLUMN: Name + big image + bio -->
             <section class="profile-center">
                 <h1 class="profile-name">Loading…</h1>
 
@@ -69,26 +64,19 @@
                     />
                 </div>
 
-                <p class="profile-bio">
-                    <!-- optional bio – filled by JS if you have it -->
-                </p>
+                <p class="profile-bio"></p>
             </section>
 
-            <!-- LEFT COLUMN: Skills/RecentPost -->
             <section class="profile-column right-column">
                 <div class="panel profile-panel">
                     <h2>Skills</h2>
-                    <ul class="skills-list">
-                        <!-- will be filled by handler -->
-                    </ul>
+                    <ul class="skills-list"></ul>
                 </div>
 
                 <div class="panel profile-panel">
                     <h2>Recent Posts</h2>
                     <div class="recent-carousel" id="recentCarousel">
-                        <div class="recent-track" id="recentTrack">
-                            <!-- recent post cards filled by JS -->
-                        </div>
+                        <div class="recent-track" id="recentTrack"></div>
                     </div>
                     <div class="recent-nav-row">
                         <button

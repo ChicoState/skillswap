@@ -1,11 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Dylan Dorey | CREATED: 09/29/2025
- * UPDATED: 11/11/2025 | BY: Harsh Sharma | COMMENTS: Normalize Post for API-backed data (maintaining legacy work).
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Align Post shape with new backend fields and tag support.
- * FILE DESCRIPTION: A Post domain object that mirrors the backend Note schema.
- */
-
 class Post {
   constructor({
     id = null,
@@ -75,7 +67,6 @@ class Post {
     return "intermediate";
   }
 
-  // Legacy helpers (used by older UI scripts)
   GetPostSummary() {
     const title =
       this.title || this.offeredSkills || this.desiredSkills || "Skill Swap";
