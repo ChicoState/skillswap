@@ -84,7 +84,7 @@ const tagPool = [
   "career",
 ];
 
-const difficulties = ["easy", "intermediate", "hard"];
+const difficulties = ["beginner", "intermediate", "hard"];
 
 function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -93,7 +93,7 @@ function pick(arr) {
 function buildTags() {
   const tags = new Set(["test"]);
   while (tags.size < 3) tags.add(pick(tagPool));
-  return Array.from(tags);
+  return Array.from(tags).map((tag) => tag.toLowerCase());
 }
 
 function pad(num, size = 2) {
