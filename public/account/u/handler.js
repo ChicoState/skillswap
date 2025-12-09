@@ -38,6 +38,9 @@ const profilePhotoWrap = q("#profilePhotoWrap");
 let viewer = null;
 let targetUsername = null;
 let viewerHasReview = false;
+let recentIndex = 0;
+let recentPosts = [];
+let backLink = "/";
 
 function getUsernameFromPath() {
   const parts = window.location.pathname.split("/").filter(Boolean);
@@ -98,17 +101,7 @@ function renderProfile(user) {
     }
   }
 
-  // recent post
-  const recentPostP = q(".recent-post-text");
-  if (recentPostP) {
-    const rp = user.recentPost;
-    if (!rp) {
-      recentPostP.textContent = "No posts yet.";
-    } else {
-      recentPostP.textContent =
-        rp.description || rp.title || "Recent post available.";
-    }
-  }
+  renderRecentPosts(user);
 
   // reviews
   if (reviewsListEl) {
@@ -187,6 +180,79 @@ function renderProfile(user) {
   }
 
   updateReviewFormVisibility();
+}
+
+function renderRecentPosts(user) {
+  const track = q("#recentTrack");
+  const empty = q("#recentEmpty");
+  const prevBtn = q("#recentPrev");
+  const nextBtn = q("#recentNext");
+  if (!track || !empty || !prevBtn || !nextBtn) return;
+
+  const rp = [];
+  if (Array.isArray(user.recentPosts)) {
+    rp.push(...user.recentPosts);
+  } else if (user.recentPost) {
+    rp.push(user.recentPost);
+  }
+  recentPosts = rp
+    .map((p) => ({
+      id: p._id || p.id || "",
+      title: p.title || "Untitled post",
+    }))
+    .filter((p) => !!p.title);
+
+  track.innerHTML = "";
+  if (!recentPosts.length) {
+    empty.style.display = "block";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    return;
+  }
+
+  empty.style.display = "none";
+  recentIndex = 0;
+  const windowSize = 3;
+
+  const buildCard = (post, idx) => {
+    const card = document.createElement("div");
+    card.className = "recent-card";
+    card.dataset.index = String(idx);
+    card.textContent = post.title;
+    card.addEventListener("click", () => {
+      const params = new URLSearchParams();
+      if (post.title) params.set("title", post.title);
+      params.set("from", window.location.pathname);
+      window.location.href = `/?${params.toString()}`;
+    });
+    return card;
+  };
+
+  const render = () => {
+    track.innerHTML = "";
+    const slice = recentPosts.slice(recentIndex, recentIndex + windowSize);
+    slice.forEach((post, i) => {
+      track.appendChild(buildCard(post, recentIndex + i));
+    });
+    prevBtn.disabled = recentIndex <= 0;
+    nextBtn.disabled = recentIndex + windowSize >= recentPosts.length;
+  };
+
+  prevBtn.onclick = () => {
+    if (recentIndex > 0) {
+      recentIndex = Math.max(0, recentIndex - 1);
+      render();
+    }
+  };
+
+  nextBtn.onclick = () => {
+    if (recentIndex + windowSize < recentPosts.length) {
+      recentIndex = Math.min(recentPosts.length - windowSize, recentIndex + 1);
+      render();
+    }
+  };
+
+  render();
 }
 
 function setProfilePhoto(url) {
@@ -319,6 +385,28 @@ async function rescindReview(triggerBtn) {
   }
 }
 
+function setupBackLink() {
+  const btn = q("#backToPostsBtn");
+  if (!btn) return;
+  const urlParams = new URLSearchParams(window.location.search);
+  const from = urlParams.get("from");
+  const ref = document.referrer;
+  if (from) {
+    backLink = from;
+  } else if (ref && ref.startsWith(window.location.origin)) {
+    backLink = ref;
+  } else {
+    backLink = "/";
+  }
+  btn.addEventListener("click", () => {
+    if (backLink) {
+      window.location.href = backLink;
+    } else {
+      window.history.back();
+    }
+  });
+}
+
 async function init() {
   targetUsername = getUsernameFromPath();
   if (!targetUsername) {
@@ -326,6 +414,7 @@ async function init() {
     if (main) main.textContent = "No username provided in URL.";
     return;
   }
+  setupBackLink();
   setupReviewForm();
   await loadViewer();
   await loadProfile();

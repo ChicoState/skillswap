@@ -13,19 +13,44 @@ export class PostController {
 
     this.posts = [];
     this.postIndex = 0;
-    this.pageSize = 3;
+    this.pageSize = 12;
+    this.limit = 12;
+    this.offset = 0;
+    this.hasMore = true;
     this.query = "";
+    this.titleQuery = "";
   }
 
   // Load posts from the API, optionally keeping the current pagination index.
   async LoadPosts(options = {}) {
     if (typeof options === "string") options = { query: options };
-    const { query, preserveIndex = false } = options;
+    const {
+      query,
+      preserveIndex = false,
+      append = false,
+      offset,
+      limit,
+      title,
+    } = options;
     const nextQuery =
       query !== undefined ? query : this.query !== undefined ? this.query : "";
+    const nextTitle =
+      title !== undefined
+        ? title
+        : this.titleQuery !== undefined
+          ? this.titleQuery
+          : "";
     this.query = nextQuery;
+    this.titleQuery = nextTitle;
 
-    const qs = nextQuery ? `?q=${encodeURIComponent(nextQuery)}` : "";
+    const nextLimit = limit ?? this.limit ?? this.pageSize;
+    const offsetValue = append ? (offset ?? this.posts.length) : (offset ?? 0);
+    const qsParts = [];
+    if (nextQuery) qsParts.push(`q=${encodeURIComponent(nextQuery)}`);
+    if (nextTitle) qsParts.push(`title=${encodeURIComponent(nextTitle)}`);
+    if (nextLimit) qsParts.push(`limit=${encodeURIComponent(nextLimit)}`);
+    if (offsetValue) qsParts.push(`offset=${encodeURIComponent(offsetValue)}`);
+    const qs = qsParts.length ? `?${qsParts.join("&")}` : "";
     const res = await this.fetch(`${NOTES_ENDPOINT}${qs}`, {
       credentials: "include",
     });
@@ -33,12 +58,18 @@ export class PostController {
       throw new Error(`Failed to load posts (${res.status})`);
     }
     const data = await res.json();
-    this.posts = Array.isArray(data) ? data.map(Post.fromDto) : [];
-    if (preserveIndex) {
-      this._clampIndex();
+    const fetched = Array.isArray(data) ? data.map(Post.fromDto) : [];
+    if (append) {
+      this.posts = this.posts.concat(fetched);
     } else {
+      this.posts = fetched;
       this.postIndex = 0;
     }
+    this.offset = offsetValue + fetched.length;
+    this.hasMore = fetched.length >= nextLimit;
+    this.limit = nextLimit;
+    if (preserveIndex) this._clampIndex();
+    else this.postIndex = 0;
     return this.GetPosts();
   }
 
@@ -91,8 +122,16 @@ export class PostController {
     return this.posts.length > 0;
   }
 
+  HasMore() {
+    return !!this.hasMore;
+  }
+
   GetQuery() {
     return this.query || "";
+  }
+
+  GetTitleQuery() {
+    return this.titleQuery || "";
   }
 
   GetCurrentPosts() {

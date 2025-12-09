@@ -313,7 +313,13 @@ app.post("/auth/logout", (req, res) => {
 
 // list all notes (public). Optional query params allow search or user-only view.
 app.get("/notes", async (req, res) => {
-  const { q, mine } = req.query || {};
+  const {
+    q,
+    mine,
+    title,
+    limit: limitParam,
+    offset: offsetParam,
+  } = req.query || {};
   const wantsOwn =
     typeof mine !== "undefined" &&
     ["1", "true", "yes"].includes(String(mine).toLowerCase());
@@ -328,6 +334,12 @@ app.get("/notes", async (req, res) => {
         { description: { $regex: q, $options: "i" } },
         { tags: { $regex: q, $options: "i" } },
       ],
+    });
+  }
+
+  if (title) {
+    conditions.push({
+      title: { $regex: title, $options: "i" },
     });
   }
 
@@ -346,7 +358,13 @@ app.get("/notes", async (req, res) => {
   if (conditions.length === 1) filter = conditions[0];
   else if (conditions.length > 1) filter = { $and: conditions };
 
-  const notes = await db.listNotes(filter);
+  const limit = Math.min(Math.max(parseInt(limitParam, 10) || 0, 1), 50);
+  const offset = Math.max(parseInt(offsetParam, 10) || 0, 0);
+
+  const notes = await db.listNotes(filter, {
+    limit,
+    offset,
+  });
 
   const ownerIds = [
     ...new Set(
@@ -660,6 +678,16 @@ app.get("/api/users/:username", async (req, res) => {
             createdAt: recentPost.createdAt,
           }
         : null,
+      recentPosts: await db.listNotes(
+        {
+          $or: [
+            { ownerId: user._id },
+            { author: username },
+            { authorUsername: username },
+          ],
+        },
+        { limit: 8 },
+      ),
     });
   } catch (err) {
     console.error(err);

@@ -90,8 +90,18 @@ export default class Database {
     return true;
   }
 
-  async listNotes(filter = {}) {
-    return Note.find(filter).sort({ createdAt: -1 }).lean();
+  async listNotes(filter = {}, options = {}) {
+    const { limit = null, offset = null } = options;
+    let query = Note.find(filter).sort({ createdAt: -1 });
+    const lim = Number(limit);
+    const skip = Number(offset);
+    if (Number.isInteger(lim) && lim > 0) {
+      query = query.limit(lim);
+    }
+    if (Number.isInteger(skip) && skip >= 0) {
+      query = query.skip(skip);
+    }
+    return query.lean();
   }
 
   async createNote(data = {}) {

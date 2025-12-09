@@ -16,6 +16,13 @@
             <div class="logo" onclick="window.location.href='/'">SkillSwap</div>
             <div class="topbar-actions">
                 <button
+                    class="link-btn"
+                    id="backToPostsBtn"
+                    type="button"
+                >
+                    Back to post
+                </button>
+                <button
                     class="solid-btn"
                     onclick="window.location.href='../index.html'"
                 >
@@ -77,10 +84,31 @@
                 </div>
 
                 <div class="panel profile-panel">
-                    <h2>Recent Post</h2>
-                    <p class="recent-post-text">
-                        <!-- will be filled by handler -->
-                    </p>
+                    <h2>Recent Posts</h2>
+                    <div class="recent-carousel" id="recentCarousel">
+                        <div class="recent-track" id="recentTrack">
+                            <!-- recent post cards filled by JS -->
+                        </div>
+                    </div>
+                    <div class="recent-nav-row">
+                        <button
+                            class="recent-nav"
+                            type="button"
+                            id="recentPrev"
+                            aria-label="Previous post"
+                        >
+                            ‹
+                        </button>
+                        <button
+                            class="recent-nav"
+                            type="button"
+                            id="recentNext"
+                            aria-label="Next post"
+                        >
+                            ›
+                        </button>
+                    </div>
+                    <p class="recent-empty" id="recentEmpty">No posts yet.</p>
                 </div>
             </section>
         </main>

@@ -114,18 +114,18 @@ function buildPayload(p) {
   const desired = (p.desiredSkills || "").trim();
   const legacySkill =
     [offered, desired].filter(Boolean).join(" ↔ ") || offered || desired;
-  const description = (p.description || "Skill swap listing").trim();
+  const contactInfo = (p.description || "Skill swap listing").trim();
   const authorName = (p.author || "").toString().trim() || deriveAuthorName();
 
   return {
     title: (p.title || "Untitled skill swap").trim(),
     offeredSkills: offered,
     desiredSkills: desired,
-    description,
+    description: contactInfo,
     tags: parseTagsInput(p.tags),
     // Legacy fields to keep backward compatibility with older backend expectations.
     skill: legacySkill,
-    contact: description,
+    contact: contactInfo,
     author: authorName,
   };
 }
@@ -503,7 +503,7 @@ function setupCreatePost() {
     ) {
       setStatus(
         createStatus,
-        "Please fill title, offered, desired, and description.",
+        "Please fill title, offered, desired, and contact info.",
         "error",
       );
       return;
