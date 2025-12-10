@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>SkillSwap – Profile</title>
+
+        <link
+            href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="/style.css" />
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="logo" onclick="window.location.href='/'">SkillSwap</div>
+            <div class="topbar-actions">
+                <button class="link-btn" id="backToPostsBtn" type="button">
+                    Back to post
+                </button>
+                <button
+                    class="solid-btn"
+                    onclick="window.location.href='../index.html'"
+                >
+                    Manage Profile
+                </button>
+            </div>
+        </header>
+
+        <main class="profile-main">
+            <section class="profile-column">
+                <section class="panel review-form" id="reviewFormSection">
+                    <h2>Leave a review</h2>
+                    <div class="status-text" id="reviewStatus"></div>
+                    <label for="reviewStars">Rating</label>
+                    <select id="reviewStars">
+                        <option value="5">★★★★★</option>
+                        <option value="4">★★★★☆</option>
+                        <option value="3">★★★☆☆</option>
+                        <option value="2">★★☆☆☆</option>
+                        <option value="1">★☆☆☆☆</option>
+                    </select>
+                    <label for="reviewText">Feedback</label>
+                    <textarea
+                        id="reviewText"
+                        placeholder="Share your experience working with this user"
+                    ></textarea>
+                    <button class="btn-primary" id="reviewSubmitBtn">
+                        Submit review
+                    </button>
+                    <p class="review-login-note" id="reviewLoginNote"></p>
+                </section>
+            </section>
+
+            <section class="profile-center">
+                <h1 class="profile-name">Loading…</h1>
+
+                <div class="profile-photo-wrap" id="profilePhotoWrap">
+                    <img
+                        class="profile-photo"
+                        id="profilePhoto"
+                        src="/account/default.svg"
+                        alt="Profile photo"
+                    />
+                </div>
+
+                <p class="profile-bio"></p>
+            </section>
+
+            <section class="profile-column right-column">
+                <div class="panel profile-panel">
+                    <h2>Skills</h2>
+                    <ul class="skills-list"></ul>
+                </div>
+
+                <div class="panel profile-panel">
+                    <h2>Recent Posts</h2>
+                    <div class="recent-carousel" id="recentCarousel">
+                        <div class="recent-track" id="recentTrack"></div>
+                    </div>
+                    <div class="recent-nav-row">
+                        <button
+                            class="recent-nav"
+                            type="button"
+                            id="recentPrev"
+                            aria-label="Previous post"
+                        >
+                            ‹
+                        </button>
+                        <button
+                            class="recent-nav"
+                            type="button"
+                            id="recentNext"
+                            aria-label="Next post"
+                        >
+                            ›
+                        </button>
+                    </div>
+                    <p class="recent-empty" id="recentEmpty">No posts yet.</p>
+                </div>
+            </section>
+        </main>
+        <section class="panel reviews-panel">
+            <div class="reviews-list"></div>
+        </section>
+        <script type="module" src="/account/u/handler.js"></script>
+    </body>
+</html>

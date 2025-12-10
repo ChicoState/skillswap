@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Skill Swap</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="/style.css" />
+    </head>
+    <body class="page-home">
+        <div class="topbar-spacer" aria-hidden="true"></div>
+        <header class="topbar">
+            <div class="logo">SkillSwap</div>
+            <div class="actions">
+                <button
+                    class="solid-btn"
+                    onclick="window.location.href='./account/index.html'"
+                >
+                    Manage Profile
+                </button>
+            </div>
+        </header>
+        <div class="searchbar-row">
+            <label class="searchbar" aria-label="Search posts">
+                <span style="font-weight: 800; margin-right: 6px">🔍︎</span>
+                <input id="search" type="search" placeholder="" />
+            </label>
+            <button
+                class="tag-toggle"
+                id="tagFilterToggle"
+                type="button"
+                aria-expanded="false"
+                title="Show or hide tag filters"
+            >
+                🏷
+            </button>
+        </div>
+        <section
+            class="tag-filter is-hidden"
+            id="tagFilter"
+            aria-label="Filter posts by tags"
+        >
+            <div class="tag-filter-head">
+                <span class="tag-filter-title">Tags</span>
+                <button class="tag-clear-btn" id="clearTagsBtn" type="button">
+                    Clear
+                </button>
+            </div>
+            <div class="tag-filter-row">
+                <input
+                    id="tagFilterInput"
+                    type="text"
+                    placeholder="Add a tag and press Enter"
+                />
+                <button
+                    class="solid-btn tag-add-btn"
+                    id="addTagBtn"
+                    type="button"
+                >
+                    Add tag
+                </button>
+            </div>
+            <div class="level-filter-row" id="levelFilterRow">
+                <div
+                    class="level-filter-buttons"
+                    id="levelFilterButtons"
+                    role="group"
+                    aria-label="Filter by skill level"
+                >
+                    <button
+                        class="level-filter-btn"
+                        type="button"
+                        data-level="beginner"
+                        aria-pressed="false"
+                    >
+                        Beginner
+                    </button>
+                    <button
+                        class="level-filter-btn"
+                        type="button"
+                        data-level="intermediate"
+                        aria-pressed="false"
+                    >
+                        Intermediate
+                    </button>
+                    <button
+                        class="level-filter-btn"
+                        type="button"
+                        data-level="hard"
+                        aria-pressed="false"
+                    >
+                        Hard
+                    </button>
+                </div>
+            </div>
+            <div class="tag-pills" id="activeTagList" aria-live="polite">
+                <span class="tag-chip tag-chip--ghost">No tags selected</span>
+            </div>
+        </section>
+        <section class="posts-scroll" aria-label="Posts carousel">
+            <div class="posts-track" id="postsTrack" aria-live="polite"></div>
+        </section>
+        <section class="nav-row" aria-label="Post navigation">
+            <button class="nav-btn" id="prev" aria-label="Previous">
+                ⟵ Previous
+            </button>
+            <button class="nav-btn" id="next" aria-label="Next">Next ⟶</button>
+        </section>
+        <script type="module" src="./handler.js"></script>
+    </body>
+</html>
