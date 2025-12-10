@@ -5,6 +5,7 @@
     --bg: #fafafa;
     --danger: #b11;
     --pad: 14px;
+    --content-max: 1400px;
 }
 
 * {
@@ -216,7 +217,7 @@ h6 {
 }
 
 .manage-main {
-    width: min(1100px, 96vw);
+    width: min(var(--content-max), 96vw);
     margin: 0 auto;
     padding: 80px 0 40px;
     display: flex;
@@ -291,7 +292,7 @@ h6 {
 }
 
 .account-main {
-    width: min(1100px, 96vw);
+    width: min(var(--content-max), 96vw);
     margin: 0 auto;
     padding: 80px 0 40px;
     display: flex;
@@ -559,7 +560,7 @@ h6 {
 }
 
 .profile-main {
-    width: min(1100px, 96vw);
+    width: min(var(--content-max), 96vw);
     margin: 0 auto;
     padding: 80px 0 40px;
     display: grid;
@@ -783,7 +784,7 @@ h6 {
 }
 
 .searchbar-row {
-    width: min(1100px, 95vw);
+    width: min(var(--content-max), 95vw);
     display: flex;
     gap: 10px;
     align-items: center;
@@ -850,7 +851,7 @@ h6 {
 }
 
 .tag-filter {
-    width: min(1100px, 95vw);
+    width: min(var(--content-max), 95vw);
     background: #fff;
     border: var(--border);
     border-radius: 16px;
@@ -992,7 +993,7 @@ h6 {
 }
 
 .posts-scroll {
-    width: min(1100px, 95vw);
+    width: min(var(--content-max), 95vw);
     overflow-x: auto;
     padding: 6px 2px 12px;
     scroll-snap-type: x mandatory;
@@ -1151,7 +1152,7 @@ h6 {
 }
 
 .nav-row {
-    width: min(1100px, 95vw);
+    width: min(var(--content-max), 95vw);
     display: flex;
     gap: 16px;
     margin-top: 16px;
