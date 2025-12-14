@@ -1,163 +1,118 @@
-/* FILE HEADER
- * AUTHOR: Ethan Harris | CREATED: 10/05/2025
- * UPDATED: 11/03/2025 | COMMENTS: Added post store/remove + password helpers (set/verify) without changing handler
- * FILE DESCRIPTION: A controller class for the user/profile.
- */
-
-//TO DO (DONE): make a function to store new posts from the User Profile.js post data structure.
-// It will store and remove here (one function each).
-
-import UserProfile from "../objects/UserProfile.js";
+const PROFILE_URL = "/api/account";
 
 export class UserController {
-  constructor() {
-    this.user = null;
-  }
-
-  createUser(username, email = "", bio = "") {
-    this.user = new UserProfile(username, email, bio);
-    console.log("User created:", this.user);
-    return this.user;
-  }
-
-  CreateUser(username, email = "", bio = "") {
-    return this.createUser(username, email, bio);
-  }
-
-  // ---------- Password helpers (async) ----------
-  /**
-   * Set the user's password (salted SHA-256). Does not change createUser signature.
-   * @param {string} raw
-   * @returns {Promise<boolean>}
-   */
-  async setPassword(raw) {
-    this.#ensureUser();
-    return this.user.SetPassword(raw);
-  }
-
-  /**
-   * Verify a password against the user's stored salted hash.
-   * @param {string} raw
-   * @returns {Promise<boolean>}
-   */
-  async verifyPassword(raw) {
-    this.#ensureUser();
-    return this.user.VerifyPassword(raw);
-  }
-
-  /**
-   * Change a password (verify old, then set new).
-   * @returns {Promise<boolean>}
-   */
-  async changePassword(oldRaw, newRaw) {
-    this.#ensureUser();
-    return this.user.ChangePassword(oldRaw, newRaw);
-  }
-
-  clearPassword() {
-    this.#ensureUser();
-    this.user.ClearPassword();
-  }
-
-  hasPassword() {
-    this.#ensureUser();
-    return this.user.HasPassword();
-  }
-
-  // ---------- Profile field updates ----------
-  updateUsername(newUsername) {
-    this.#ensureUser();
-    this.user.SetUsername(newUsername);
-    return this.user;
-  }
-
-  updateEmail(newEmail) {
-    this.#ensureUser();
-    this.user.SetEmail(newEmail);
-    return this.user;
-  }
-
-  updateBio(newBio) {
-    this.#ensureUser();
-    this.user.SetBio(newBio);
-    return this.user;
-  }
-
-  loadProfile({ username, email, bio } = {}) {
-    if (!this.user) {
-      this.user = new UserProfile(username ?? "", email ?? "", bio ?? "");
-      return this.user;
+  constructor(fetchImpl) {
+    const globalFetch =
+      typeof fetch === "function" ? fetch.bind(globalThis) : null;
+    this.fetch = fetchImpl || globalFetch;
+    if (!this.fetch) {
+      throw new Error("Fetch API is unavailable in this environment.");
     }
-    if (username != null) this.user.SetUsername(username);
-    if (email != null) this.user.SetEmail(email);
-    if (bio != null) this.user.SetBio(bio);
-    return this.user;
+    this.profile = null;
+    this.lastError = "";
   }
 
-  getProfile() {
-    return this.user;
+  getError() {
+    return this.lastError;
   }
 
-  // ---------- Posts management ----------
-  storePost(postData = {}) {
-    this.#ensureUser();
-    const post = this.user.AddPost(postData);
-    console.log("Post stored:", post);
-    return post;
-  }
-
-  removePost(postId) {
-    this.#ensureUser();
-    const ok = this.user.RemovePost(postId);
-    if (!ok) {
-      throw new Error(`Post with id "${postId}" not found for user "${this.user.GetUsername()}"`);
+  async fetchProfile() {
+    this.lastError = "";
+    try {
+      const res = await this.fetch(PROFILE_URL, { credentials: "include" });
+      if (!res.ok) {
+        return this._fail("Failed to load profile.");
+      }
+      const data = await res.json().catch(() => null);
+      this.profile = data;
+      return { ok: true, profile: data, error: "" };
+    } catch {
+      return this._fail("Failed to load profile.");
     }
-    console.log(`Post removed: ${postId}`);
-    return ok;
   }
 
-  getPosts() {
-    this.#ensureUser();
-    return this.user.GetPosts();
-  }
-
-  managePost(action, payload = {}) {
-    this.#ensureUser();
-    if (action === "store") return this.storePost(payload);
-    if (action === "remove") {
-      const { id } = payload;
-      if (id == null) throw new Error("remove requires payload.id");
-      return this.removePost(id);
+  async updateProfile(input = {}) {
+    this.lastError = "";
+    const normalized = this._normalizePayload(input);
+    if (!normalized.ok) return normalized;
+    try {
+      const res = await this.fetch(PROFILE_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(normalized.payload),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        const message =
+          (data && typeof data === "object" && data.error) ||
+          "Failed to update profile.";
+        return this._fail(message);
+      }
+      this.profile = data;
+      return { ok: true, profile: data, error: "" };
+    } catch {
+      return this._fail("Failed to update profile.");
     }
-    throw new Error(`Unknown action "${action}". Use "store" or "remove".`);
   }
 
-  // ---------- Serialization ----------
-  toJSON() {
-    this.#ensureUser();
-    // NOTE: password is deliberately excluded
-    const posts = this.user.GetPosts().map(p => ({
-      id: p.id,
-      title: p.title,
-      author: p.author,
-      skills: p.skills,
-      desc: p.desc,
-      contact: p.contact,
-      createdAt: p.createdAt,
-      updatedAt: p.updatedAt
-    }));
-
-    return {
-      username: this.user.GetUsername(),
-      email: this.user.GetEmail(),
-      bio: this.user.GetBio(),
-      posts
-    };
+  _normalizePayload(input = {}) {
+    const displayName = this._normalizeDisplayName(input.displayName);
+    if (!displayName) {
+      return this._fail("Display name cannot be empty.");
+    }
+    const bio = this._normalizeBio(input.bio);
+    const skills = this._normalizeSkills(
+      input.skills ??
+        input.skillsInput ??
+        input.skillsText ??
+        input.skillsRaw ??
+        input.skillsValue,
+    );
+    const profileImage = this._normalizeImage(input.profileImage);
+    const payload = { displayName, bio, skills, profileImage };
+    return { ok: true, payload, error: "" };
   }
 
-  // ---------- Private ----------
-  #ensureUser() {
-    if (!this.user) throw new Error("No user profile exists. Call createUser() first.");
+  _normalizeDisplayName(value) {
+    const name = (value ?? "").toString().trim();
+    if (!name) return "";
+    return name.slice(0, 80);
+  }
+
+  _normalizeBio(value) {
+    return (value ?? "").toString().trim().slice(0, 2000);
+  }
+
+  _normalizeSkills(value) {
+    const items = Array.isArray(value)
+      ? value
+      : value === undefined || value === null
+        ? []
+        : `${value}`.split(/[,\n]/g);
+    const cleaned = items
+      .map((item) => (item ?? "").toString().trim())
+      .filter(Boolean)
+      .map((item) => item.slice(0, 60));
+    const unique = [];
+    const seen = new Set();
+    for (const skill of cleaned) {
+      const key = skill.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(skill);
+      if (unique.length >= 20) break;
+    }
+    return unique;
+  }
+
+  _normalizeImage(value) {
+    return (value ?? "").toString().trim();
+  }
+
+  _fail(message) {
+    this.lastError = message;
+    return { ok: false, profile: this.profile, error: message };
   }
 }
 

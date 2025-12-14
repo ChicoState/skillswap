@@ -1,83 +1,246 @@
-/* FILE HEADER
- * AUTHOR: Dylan Dorey | CREATED: 10/05/2025
- * UPDATED: 10/09/2025 | BY: Dylan Dorey | COMMENTS: Added next and previous functionality
- * FILE DESCRIPTION: A controller class for posts, so predefined posts can be made.
- */
-
 import Post from "../objects/Post.js";
 
-export class PostController 
-{
-    //post controller constructor with an array of posts and array of predefined posts
-    constructor() 
-    {
-        this.posts = [];
-        this.predefinedPosts = 
-        [
-            new Post("Jake", "O'Connell Center", "Database Creation", "HTML help", "Monday, Wednesday", "NA"),
-            new Post("Harsh", "Meriam Library", "HTML lessons", "Making a website with C++", "Friday afternoons", "NA"),
-            new Post("Ethan", "Yolo Hall", "YML file setup", "Softmax Probability help", "Wednesday mornings", "NA"),
-            new Post("Erik", "BMU", "Git flow", "Setting up a figma website", "Monday-Wednesday mornings", "NA"),
-            new Post("Dylan", "Langdon Engineering Center", "C++ tutoring", "Database setup for a website", "Tuesday mornings and afternoons", "NA"),
-            new Post("Joshua", "Kendal Hall", "UI/UX Tutoring", "CSS help", "Thursday-Friday", "NA")
-        ];
-        this.postIndex = 0;
-        this.pageSize = 3;
+const NOTES_ENDPOINT = "/notes";
+
+export class PostController {
+  constructor(fetchImpl) {
+    const globalFetch =
+      typeof fetch === "function" ? fetch.bind(globalThis) : null;
+    this.fetch = fetchImpl || globalFetch;
+    if (!this.fetch) {
+      throw new Error("Fetch API is unavailable in this environment.");
     }
 
-    //Selects and adds a random predefined post to the posts array
-    AddRandomPost() 
-    {
-        //select a random predefined post and add it to the posts array
-        const randomIndex = Math.floor(Math.random() * this.predefinedPosts.length);
-        const randomPost = this.predefinedPosts[randomIndex];
-        this.posts.push(randomPost);
-        console.log("Added post:", randomPost);
-        return randomPost;
+    this.posts = [];
+    this.postIndex = 0;
+    this.pageSize = 12;
+    this.limit = 24;
+    this.offset = 0;
+    this.hasMore = true;
+    this.query = "";
+    this.titleQuery = "";
+    this.difficulty = "";
+    this.tags = [];
+  }
+
+  async LoadPosts(options = {}) {
+    if (typeof options === "string") options = { query: options };
+    const {
+      query,
+      preserveIndex = false,
+      append = false,
+      offset,
+      limit,
+      title,
+      difficulty,
+      tags,
+    } = options;
+    const nextQuery =
+      query !== undefined ? query : this.query !== undefined ? this.query : "";
+    const nextTitle =
+      title !== undefined
+        ? title
+        : this.titleQuery !== undefined
+          ? this.titleQuery
+          : "";
+    const nextDifficulty =
+      difficulty !== undefined
+        ? difficulty
+        : this.difficulty !== undefined
+          ? this.difficulty
+          : "";
+    const nextTags =
+      tags !== undefined
+        ? Array.isArray(tags)
+          ? tags
+          : typeof tags === "string"
+            ? tags
+                .split(/[,|\n]/g)
+                .map((t) => t.trim())
+                .filter(Boolean)
+            : []
+        : this.tags || [];
+    this.query = nextQuery;
+    this.titleQuery = nextTitle;
+    this.difficulty = nextDifficulty;
+    this.tags = nextTags;
+
+    const nextLimit = limit ?? this.limit ?? this.pageSize;
+    const offsetValue = append ? (offset ?? this.posts.length) : (offset ?? 0);
+    const qsParts = [];
+    if (nextQuery) qsParts.push(`q=${encodeURIComponent(nextQuery)}`);
+    if (nextTitle) qsParts.push(`title=${encodeURIComponent(nextTitle)}`);
+    if (nextDifficulty)
+      qsParts.push(`difficulty=${encodeURIComponent(nextDifficulty)}`);
+    const normalizedTags = Array.isArray(nextTags)
+      ? nextTags.map((tag) => (tag ?? "").toString().trim()).filter(Boolean)
+      : [];
+    if (normalizedTags.length) {
+      qsParts.push(`tags=${encodeURIComponent(normalizedTags.join(","))}`);
+    }
+    if (nextLimit) qsParts.push(`limit=${encodeURIComponent(nextLimit)}`);
+    if (offsetValue) qsParts.push(`offset=${encodeURIComponent(offsetValue)}`);
+    const qs = qsParts.length ? `?${qsParts.join("&")}` : "";
+    const res = await this.fetch(`${NOTES_ENDPOINT}${qs}`, {
+      credentials: "include",
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to load posts (${res.status})`);
+    }
+    const data = await res.json();
+    const fetched = Array.isArray(data) ? data.map(Post.fromDto) : [];
+    if (append) {
+      this.posts = this.posts.concat(fetched);
+    } else {
+      this.posts = fetched;
+      this.postIndex = 0;
+    }
+    this.offset = offsetValue + fetched.length;
+    this.hasMore = fetched.length >= nextLimit;
+    this.limit = nextLimit;
+    if (preserveIndex) this._clampIndex();
+    else this.postIndex = 0;
+    return this.GetPosts();
+  }
+
+  async CreatePost(input = {}) {
+    const payload = this._normalizePayload(input);
+    this._validatePayload(payload);
+
+    const res = await this.fetch(NOTES_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to create post (${res.status})`);
     }
 
-    //removes a post at a desired index
-    RemovePost(index)
-    {
-        this.posts[index] = null;
-        this.posts[index].swapped = true;
+    const created = Post.fromDto(await res.json());
+    this.posts.unshift(created);
+    this.postIndex = 0;
+    return created;
+  }
+
+  async DeletePost(id) {
+    if (!id) throw new Error("DeletePost requires an id.");
+    const res = await this.fetch(`${NOTES_ENDPOINT}/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to delete post (${res.status})`);
     }
 
-    //Getter for posts array
-    GetPosts() 
-    {
-        return this.posts;
+    this.posts = this.posts.filter(
+      (post) => post.id !== id && post.id !== String(id),
+    );
+    this._clampIndex();
+    return true;
+  }
+
+  GetPosts() {
+    return [...this.posts];
+  }
+
+  HasPosts() {
+    return this.posts.length > 0;
+  }
+
+  HasMore() {
+    return !!this.hasMore;
+  }
+
+  GetQuery() {
+    return this.query || "";
+  }
+
+  GetTitleQuery() {
+    return this.titleQuery || "";
+  }
+
+  GetDifficulty() {
+    return this.difficulty || "";
+  }
+
+  GetCurrentPosts() {
+    if (!this.posts.length) return [];
+    this._clampIndex();
+    const start = this.postIndex;
+    const end = Math.min(start + this.pageSize, this.posts.length);
+    return this.posts.slice(start, end);
+  }
+
+  GetNextPosts() {
+    if (!this.posts.length) return [];
+    this.postIndex += this.pageSize;
+    if (this.postIndex >= this.posts.length) {
+      this.postIndex = 0;
+    }
+    return this.GetCurrentPosts();
+  }
+
+  GetPreviousPosts() {
+    if (!this.posts.length) return [];
+    this.postIndex -= this.pageSize;
+    if (this.postIndex < 0) {
+      const remainder = this.posts.length % this.pageSize || this.pageSize;
+      this.postIndex = Math.max(this.posts.length - remainder, 0);
+    }
+    return this.GetCurrentPosts();
+  }
+
+  _normalizePayload(input = {}) {
+    if (input instanceof Post) return input.toPayload();
+
+    if (typeof input === "string") {
+      return {
+        title: input,
+        offeredSkills: "",
+        desiredSkills: "",
+        description: "",
+        tags: [],
+      };
     }
 
-    //fetches the current 3 posts
-    GetCurrentPosts() 
-    {
-        const start = this.postIndex;
-        const end = start + this.pageSize;
-        return this.posts.slice(start, end);
+    return {
+      title: input.title ?? "",
+      offeredSkills: input.offeredSkills ?? "",
+      desiredSkills: input.desiredSkills ?? "",
+      description: input.description ?? "",
+      tags: Array.isArray(input.tags)
+        ? input.tags
+        : input.tags
+          ? [input.tags]
+          : [],
+      difficulty: input.difficulty ?? "",
+    };
+  }
+
+  _validatePayload(payload) {
+    const required = ["title", "offeredSkills", "desiredSkills", "description"];
+    for (const field of required) {
+      if (!payload[field] && payload[field] !== 0) continue;
+      const val = payload[field].toString().trim();
+      if (!val) throw new Error(`Field "${field}" is required.`);
     }
+  }
 
-    //iterates through the posts list forward by 3
-    GetNextPosts()
-    {
-        this.postIndex += this.pageSize;
-
-        if (this.postIndex >= this.posts.length) 
-        {
-            this.postIndex = 0;
-        }
+  _clampIndex() {
+    if (!this.posts.length) {
+      this.postIndex = 0;
+      return;
     }
-
-    //iterates through the posts list backward by 3
-    GetPreviousPosts()
-    {
-        this.postIndex -= this.pageSize;
-
-        if (this.postIndex < 0) 
-        {
-            this.postIndex = this.posts.length - this.pageSize;
-        }
+    if (this.postIndex >= this.posts.length) {
+      this.postIndex = Math.max(this.posts.length - this.pageSize, 0);
     }
+    if (this.postIndex < 0) {
+      const remainder = this.posts.length % this.pageSize || this.pageSize;
+      this.postIndex = Math.max(this.posts.length - remainder, 0);
+    }
+  }
 }
 
 export default PostController;
