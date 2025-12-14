@@ -1,84 +1,124 @@
-/* FILE HEADER
- * AUTHOR: Dylan Dorey | CREATED: 10/27/2025
- * UPDATED: 10/27/2025 | BY: Dylan Dorey | COMMENTS: Created Script
- * FILE DESCRIPTION: Login Controller that handles entry page logic
- */
+const LOGIN_URL = "/auth/login";
+const SIGNUP_URL = "/auth/signup";
+const LOGOUT_URL = "/auth/logout";
+const SESSION_URL = "/auth/me";
 
-import UserController from "./UserController.js";
-
-//controllers
-const _userController = new UserController();
-
-//HTML Document elements/references
-const usernameInput = document.getElementById("usernameInput");
-const passwordInput = document.getElementById("passwordInput");
-const loginBtn = document.getElementById("loginBtn");
-
-const loginStatusDisplay = document.getElementById("loginStatusDisplay");
-
-const createUserBtn = document.getElementById("createUserBtn");
-
-//login button
-loginBtn.addEventListener("click", function ()
-{
-    const name = usernameInput.value;
-    const password = passwordInput.value;
-
-    //simple error check
-    if(name === "" && password === "")
-    {
-        loginStatusDisplay.textContent = "Please enter a valid username and password";
-        return;
+export class LoginController {
+  constructor(fetchImpl) {
+    const globalFetch =
+      typeof fetch === "function" ? fetch.bind(globalThis) : null;
+    this.fetch = fetchImpl || globalFetch;
+    if (!this.fetch) {
+      throw new Error("Fetch API is unavailable in this environment.");
     }
-    else if (name === "") 
-    {
-        loginStatusDisplay.textContent = "Please enter a valid username";
-        return;
+    this.session = null;
+    this.lastError = "";
+  }
+
+  getError() {
+    return this.lastError;
+  }
+
+  async signup(username, password) {
+    return this._authFlow(SIGNUP_URL, username, password, { mode: "signup" });
+  }
+
+  async login(username, password) {
+    return this._authFlow(LOGIN_URL, username, password, { mode: "login" });
+  }
+
+  async logout() {
+    this.lastError = "";
+    try {
+      await this.fetch(LOGOUT_URL, {
+        method: "POST",
+        credentials: "include",
+      });
+      this.session = null;
+      return { ok: true, error: "" };
+    } catch (err) {
+      return this._fail(err?.message || "Logout failed.");
     }
-    else if(password === "")
-    {
-        loginStatusDisplay.textContent = "Please enter a valid password";
-        return;
+  }
+
+  async fetchSession() {
+    this.lastError = "";
+    try {
+      const res = await this.fetch(SESSION_URL, { credentials: "include" });
+      if (!res.ok) {
+        return this._fail("Unable to verify session.");
+      }
+      const data = await res.json().catch(() => null);
+      this.session = data || null;
+      return { ok: true, session: this.session, error: "" };
+    } catch (err) {
+      return this._fail("Unable to verify session.");
     }
-    
-    //contact database and validate username and password:
+  }
 
-
-    usernameInput.value = "";
-    passwordInput.value = "";
-
-    //navigate to main page
-});
-
-createUserBtn.addEventListener("click", function ()
-{
-    const name = usernameInput.value;
-    const password = passwordInput.value;
-
-    //simple error check
-    if(name === "" && password === "")
-    {
-        loginStatusDisplay.textContent = "Please enter a valid username and password";
-        return;
+  _normalizeCredentials(input, password) {
+    if (typeof input === "object" && input !== null) {
+      return {
+        username: (input.username ?? "").toString().trim(),
+        password: (input.password ?? "").toString().trim(),
+      };
     }
-    else if (name === "") 
-    {
-        loginStatusDisplay.textContent = "Please enter a valid username";
-        return;
+    return {
+      username: (input ?? "").toString().trim(),
+      password: (password ?? "").toString().trim(),
+    };
+  }
+
+  _validateCredentials(credentials, mode) {
+    if (!credentials.username || !credentials.password) {
+      return "Please enter a username and password.";
     }
-    else if(password === "")
-    {
-        loginStatusDisplay.textContent = "Please enter a valid password";
-        return;
+    if (mode === "signup" && credentials.password.length < 6) {
+      return "Password must be at least 6 characters.";
     }
+    return "";
+  }
 
-    //contact database and validate user doesnt already exist
-    
-    _userController.CreateUser(name, null, null);
+  async _authFlow(url, username, password, options = {}) {
+    const credentials = this._normalizeCredentials(username, password);
+    const validationError = this._validateCredentials(
+      credentials,
+      options.mode,
+    );
+    if (validationError) {
+      return this._fail(validationError);
+    }
+    return this._requestAuth(url, credentials);
+  }
 
-    //contact database and add username and password:
+  async _requestAuth(url, credentials) {
+    this.lastError = "";
+    try {
+      const res = await this.fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(credentials),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message =
+          (data && typeof data === "object" && data.error) ||
+          "Authentication failed.";
+        return this._fail(message);
+      }
+      this.session = data || null;
+      return { ok: true, session: this.session, error: "" };
+    } catch (err) {
+      return this._fail(err?.message || "Authentication failed.");
+    }
+  }
 
+  _fail(message) {
+    this.session = null;
+    this.lastError = message;
+    return { ok: false, session: null, error: message };
+  }
+}
 
-    usernameInput.value = "";
-    passwordInput.value = "";
-});
+export default LoginController;
