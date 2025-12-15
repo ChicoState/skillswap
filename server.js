@@ -1,11 +1,3 @@
-/* FILE HEADER
- * AUTHOR: Harsh Sharma | CREATED: 11/11/2025
- * UPDATED: 11/19/2025 | BY: Harsh Sharma | COMMENTS: File comment normalization.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Routed all database access through a single swappable data layer.
- * UPDATED: 02/20/2026 | BY: Harsh Sharma | COMMENTS: Shifted posts to the new offered/desired/tags schema.
- * FILE DESCRIPTION: Express server powering SkillSwap auth, note APIs, and profile routes.
- */
-// SkillSwap server: authenticates users, manages notes, and exposes profiles.
 import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -19,13 +11,11 @@ import Database from "./data/Database.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Spin up Express and expose the static site alongside the JSON APIs.
 const app = express();
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.static("public"));
 
-// MongoDB connection
 const MONGO_URI =
   process.env.MONGO_URI ||
   "mongodb://myuser:mypass@localhost:27017/mydb?authSource=admin";
@@ -34,14 +24,11 @@ const db = new Database({ uri: MONGO_URI, dbName: "mydb" });
 await db.connect();
 console.log("Database connected");
 
-// ===================== authorizing part =====================
-
 const JWT_SECRET = process.env.JWT_SECRET || "skillswapdeveloper";
 const isProd = process.env.NODE_ENV === "production";
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "notpassword123";
 
-// Helper that signs a short-lived JWT and stores it in a cookie.
 function setAuthCookie(res, payload) {
   const token = jwt.sign(
     {
@@ -60,7 +47,6 @@ function setAuthCookie(res, payload) {
   });
 }
 
-// Middleware for protecting routes that require an authenticated session.
 function requireAuth(req, res, next) {
   const token = req.cookies?.auth;
   if (!token) return res.status(401).json({ error: "Unauthorized" });
@@ -81,7 +67,6 @@ function requireAdmin(req, res, next) {
   });
 }
 
-// Turn a comma or newline separated list of skills into a sanitized array.
 function normalizeSkillsInput(value) {
   if (value === undefined) return [];
   const parts = Array.isArray(value)
@@ -96,7 +81,6 @@ function normalizeSkillsInput(value) {
     .slice(0, 20);
 }
 
-// Validate/sanitize body data coming from the profile editor UI.
 function normalizeProfileUpdates(payload = {}) {
   const updates = {};
   if ("displayName" in payload) {
@@ -133,6 +117,29 @@ function normalizeTags(value) {
     .slice(0, 10);
 }
 
+function normalizeTagFilters(value) {
+  const parts = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,|\n]/g)
+      : [];
+  return parts
+    .map((tag) => (tag ?? "").toString().trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function escapeRegex(str = "") {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeDifficulty(value) {
+  const raw = (value ?? "").toString().trim().toLowerCase();
+  if (["beginner", "intermediate", "hard"].includes(raw)) return raw;
+  if (["easy"].includes(raw)) return "beginner";
+  if (["adv", "advanced", "expert", "pro"].includes(raw)) return "hard";
+  return "intermediate";
+}
+
 function normalizeNoteFields(note = {}) {
   const normalized = { ...note };
   if (!normalized.offeredSkills && normalized.skill) {
@@ -146,10 +153,10 @@ function normalizeNoteFields(note = {}) {
   if (!normalized.description && normalized.contact) {
     normalized.description = normalized.contact;
   }
+  normalized.difficulty = normalizeDifficulty(normalized.difficulty);
   return normalized;
 }
 
-// Ensure reviews sent down to the client always have sensible defaults.
 function mapReviews(reviews = [], options = {}) {
   if (!Array.isArray(reviews)) return [];
   const providedMap = options.reviewerNames;
@@ -178,7 +185,6 @@ function mapReviews(reviews = [], options = {}) {
   });
 }
 
-// Shared user DTO for both the dashboard and public profile endpoints.
 function buildPublicUser(user = {}, options = {}) {
   if (!user) return null;
   const skills = Array.isArray(user.skills)
@@ -203,11 +209,8 @@ function buildPublicUser(user = {}, options = {}) {
   };
 }
 
-// ===================== routes =====================
-
 app.get("/health", (req, res) => res.json({ ok: true }));
 
-// quick helper endpoint used by the frontend to check cookie auth state
 app.get("/auth/me", (req, res) => {
   const token = req.cookies?.auth;
   if (!token) return res.status(200).json(null);
@@ -223,7 +226,6 @@ app.get("/auth/me", (req, res) => {
   }
 });
 
-// signup → create the user, hash the password, and log them in immediately
 app.post("/auth/signup", async (req, res) => {
   try {
     const { username, password } = req.body || {};
@@ -265,7 +267,6 @@ app.post("/auth/signup", async (req, res) => {
   }
 });
 
-// login → verify credentials and issue a new auth cookie
 app.post("/auth/login", async (req, res) => {
   try {
     const { username, password } = req.body || {};
@@ -299,7 +300,6 @@ app.post("/auth/login", async (req, res) => {
   }
 });
 
-// logout → drop the JWT so future requests are anonymous
 app.post("/auth/logout", (req, res) => {
   res.clearCookie("auth", {
     httpOnly: true,
@@ -309,11 +309,16 @@ app.post("/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-// ===================== routes for notes =====================
-
-// list all notes (public). Optional query params allow search or user-only view.
 app.get("/notes", async (req, res) => {
-  const { q, mine } = req.query || {};
+  const {
+    q,
+    mine,
+    title,
+    difficulty,
+    tags,
+    limit: limitParam,
+    offset: offsetParam,
+  } = req.query || {};
   const wantsOwn =
     typeof mine !== "undefined" &&
     ["1", "true", "yes"].includes(String(mine).toLowerCase());
@@ -331,6 +336,38 @@ app.get("/notes", async (req, res) => {
     });
   }
 
+  if (title) {
+    conditions.push({
+      title: { $regex: title, $options: "i" },
+    });
+  }
+
+  if (difficulty) {
+    const normalizedDifficulty = normalizeDifficulty(difficulty);
+    if (normalizedDifficulty === "intermediate") {
+      conditions.push({
+        $or: [
+          { difficulty: normalizedDifficulty },
+          { difficulty: { $exists: false } },
+          { difficulty: "" },
+          { difficulty: null },
+        ],
+      });
+    } else {
+      conditions.push({ difficulty: normalizedDifficulty });
+    }
+  }
+
+  if (tags) {
+    const normalizedTags = normalizeTagFilters(tags);
+    if (normalizedTags.length) {
+      const tagRegexes = normalizedTags.map(
+        (tag) => new RegExp(`^${escapeRegex(tag)}$`, "i"),
+      );
+      conditions.push({ tags: { $all: tagRegexes } });
+    }
+  }
+
   if (wantsOwn) {
     const token = req.cookies?.auth;
     if (!token) return res.status(401).json({ error: "Unauthorized" });
@@ -346,7 +383,13 @@ app.get("/notes", async (req, res) => {
   if (conditions.length === 1) filter = conditions[0];
   else if (conditions.length > 1) filter = { $and: conditions };
 
-  const notes = await db.listNotes(filter);
+  const limit = Math.min(Math.max(parseInt(limitParam, 10) || 0, 1), 50);
+  const offset = Math.max(parseInt(offsetParam, 10) || 0, 0);
+
+  const notes = await db.listNotes(filter, {
+    limit,
+    offset,
+  });
 
   const ownerIds = [
     ...new Set(
@@ -417,7 +460,6 @@ app.get("/notes", async (req, res) => {
   res.json(decorated);
 });
 
-// create a note (must be logged in)
 app.post("/notes", requireAuth, async (req, res) => {
   try {
     const {
@@ -430,6 +472,7 @@ app.post("/notes", requireAuth, async (req, res) => {
       description: rawDescription,
       contact: legacyContact,
       tags = [],
+      difficulty: rawDifficulty,
     } = req.body || {};
     const coerce = (value) =>
       Array.isArray(value)
@@ -451,6 +494,7 @@ app.post("/notes", requireAuth, async (req, res) => {
       coerce(legacySkill).split(" ↔ ")[1] ||
       "";
     const description = coerce(rawDescription) || coerce(legacyContact);
+    const difficulty = normalizeDifficulty(rawDifficulty);
     const safeTitle = title || "Untitled skill swap";
     const safeOffered = offeredSkills || "Unspecified offering";
     const safeDesired = desiredSkills || "Unspecified request";
@@ -467,6 +511,7 @@ app.post("/notes", requireAuth, async (req, res) => {
       desiredSkills: safeDesired,
       description: safeDescription,
       tags: normalizeTags(tags),
+      difficulty,
       ownerId: String(req.user.id),
     });
     res.status(201).json({
@@ -480,7 +525,6 @@ app.post("/notes", requireAuth, async (req, res) => {
   }
 });
 
-// delete a note (must be logged in)
 app.delete("/notes/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
@@ -503,7 +547,6 @@ app.delete("/notes/:id", requireAuth, async (req, res) => {
   }
 });
 
-// delete every note (admin only)
 app.delete("/admin/notes", requireAdmin, async (req, res) => {
   try {
     const deletedCount = await db.deleteAllNotes();
@@ -514,7 +557,6 @@ app.delete("/admin/notes", requireAdmin, async (req, res) => {
   }
 });
 
-// account profile APIs (used on /account dashboard)
 app.get("/api/account", requireAuth, async (req, res) => {
   try {
     const user = await db.findUserById(req.user.id);
@@ -550,7 +592,6 @@ app.put("/api/account", requireAuth, async (req, res) => {
   }
 });
 
-// allow logged-in users to leave reviews on a public profile
 app.post("/api/users/:username/reviews", requireAuth, async (req, res) => {
   try {
     const { username } = req.params;
@@ -589,7 +630,6 @@ app.post("/api/users/:username/reviews", requireAuth, async (req, res) => {
   }
 });
 
-// allow reviewers to rescind their own review
 app.delete("/api/users/:username/reviews", requireAuth, async (req, res) => {
   try {
     const { username } = req.params;
@@ -611,7 +651,6 @@ app.delete("/api/users/:username/reviews", requireAuth, async (req, res) => {
   }
 });
 
-// public profile API (read-only data for /account/u/:username)
 app.get("/api/users/:username", async (req, res) => {
   try {
     const { username } = req.params;
@@ -660,6 +699,16 @@ app.get("/api/users/:username", async (req, res) => {
             createdAt: recentPost.createdAt,
           }
         : null,
+      recentPosts: await db.listNotes(
+        {
+          $or: [
+            { ownerId: user._id },
+            { author: username },
+            { authorUsername: username },
+          ],
+        },
+        { limit: 8 },
+      ),
     });
   } catch (err) {
     console.error(err);
@@ -667,12 +716,9 @@ app.get("/api/users/:username", async (req, res) => {
   }
 });
 
-// serve /account/u/:username profile page
 app.get("/account/u/:username", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "account", "u", "index.html"));
 });
-
-// server start
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, "0.0.0.0", () => {
