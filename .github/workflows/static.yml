@@ -1,4 +1,4 @@
-name: Simple CI
+name: Run Tests
 
 on:
   push:
@@ -15,15 +15,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Node.js (optional for web projects)
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
-      - name: Display current directory and files
-        run: |
-          pwd
-          ls -la
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Run a simple test command
-        run: echo "✅ Workflow ran successfully!"
+      - name: Run tests
+        run: npm test
